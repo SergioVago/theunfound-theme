@@ -1,6 +1,6 @@
 # theUnfound Theme
 
-Addon que recria no **Thunderbird 158 e 159** o visual do Spark Mail (Spark
+Addon que recria no **Thunderbird 158 a 161** o visual do Spark Mail (Spark
 Desktop 3, da Readdle): barra lateral escura em grafite com seleção em
 "pílula" azul (ou clara, se preferir), painel de pastas que se recolhe num
 trilho só com as fotos das contas, lista de mensagens com avatar, remetente em
@@ -19,6 +19,55 @@ addon.
 
 Mais capturas em [`screenshots/`](screenshots/): trilho de contas, barra
 clara e a página de opções.
+
+## Novidades da 0.4.3
+
+- **Thunderbird 161:** o addon passa a aceitar o Thunderbird 161
+  (`strict_max_version` em `161.*`). Conferido na 161.0 (Linux, Fedora): ele
+  instala e liga com a verificação estrita de compatibilidade, o experimento
+  sobe, todos os documentos são decorados e não aparece nenhuma exceção no
+  console. As sete folhas que o addon injeta (`addon/skin/`) carregam inteiras:
+  medido num documento de chrome da 161, com as folhas abertas pelo endereço
+  `resource://` real e também analisadas à parte, nenhuma das 293 regras e
+  nenhuma das 920 declarações é descartada pelo analisador de CSS. Os cerca de
+  110 nomes de classe, id, atributo e propriedade que o tema usa do Thunderbird
+  continuam lá. As capturas saem iguais às de referência, tirando os horários
+  dos dados de exemplo, o texto do corpo da mensagem no tema escuro que a 0.4.2
+  já descreve e o que as correções abaixo tratam. A 160 não foi aberta, mas as
+  fontes dela foram comparadas com as da 159 e da 161.
+- **Divisor do painel de pastas:** na 160 o `pane-splitter` virou um módulo
+  (`pane-splitter.mjs`) e, na 161, o divisor guarda o `tabindex` que tinha ao
+  ser desativado e o devolve ao reativar, em vez de fixar `0`. A trava da
+  0.4.2 não precisou mudar: conferida na 161 com teclado e mouse de verdade,
+  com o trilho recolhido o divisor sai do Tab, fica `aria-disabled` e não
+  responde às setas nem ao arrasto; ao expandir, o `tabindex` volta a `0`, o
+  `aria-disabled` some e as setas e o arrasto gravam a largura do painel.
+- **Claro/Escuro forçado no Thunderbird 161:** com um tema do Thunderbird
+  claro ou escuro (inclusive de terceiros, como o "Thunderbird Suave"), ou com o
+  tema Sistema numa área de trabalho escura, a opção Claro/Escuro do addon não
+  pegava, porque o 161 passou a gravar o esquema do tema num
+  `<meta name="color-scheme">` de cada documento com tema, e esse `<meta>` vale
+  mais que o override do addon. Agora, com Claro ou Escuro, o addon grava a sua
+  escolha nesse `<meta>` (de novo a cada troca de tema e em cada janela nova) e,
+  em Automático ou ao desativar o addon, devolve o valor que o tema tinha posto.
+  O Automático segue o tema/sistema como antes. A escolha vale em todo documento
+  com tema do Thunderbird, não só nos que o addon decora: janela principal,
+  painel de pastas e lista, cabeçalho da mensagem, redação, Central de contas,
+  painel de Contatos, aba do Catálogo de endereços e diálogos. Conferido na
+  161.0 com cinco configurações (tema claro e escuro do Thunderbird, Sistema com
+  a área de trabalho clara e com ela escura, e o Suave) nas três opções, em sete
+  documentos (janela principal, `about:3pane`, `about:message`, redação, Central
+  de Contas, painel de Contatos e aba do Catálogo de endereços):
+  `prefers-color-scheme` e as cores `light-dark()` do addon saem no mesmo
+  esquema nas 15 combinações. Também conferido: trocar o tema com a escolha
+  forçada, abrir janelas novas depois e desativar, remover e reativar o addon.
+- **Botão Enviar:** no 161, sem destinatário, o botão inteiro esmaecia e a
+  pílula azul sumia. Voltou ao visual do 159: o fundo azul fica cheio e só o
+  ícone e o texto esmaecem (40%) até haver um destinatário.
+- **Menu de contexto em pastas:** no 161 a pasta com o menu de contexto aberto
+  ganhava um azul bem mais forte na barra lateral clara e em alto contraste.
+  Voltou ao tom suave de 10% do azul do addon, como no 159; a barra escura não
+  muda.
 
 ## Novidades da 0.4.2
 
@@ -280,7 +329,7 @@ Em **Extensões e temas › theUnfound Theme para Thunderbird › Preferências*
 - **Fonte proporcional em mensagens de texto simples.**
 - **Usar cartões e 3 colunas:** o visual foi pensado para a visualização em
   cartões (3 linhas) e o layout vertical (pastas | lista | leitura), que já são
-  o padrão do Thunderbird 158 e do 159. Se você tiver mudado isso, o botão
+  o padrão do Thunderbird 158 a 161. Se você tiver mudado isso, o botão
   volta essas três preferências do Thunderbird para esses valores. O addon não
   altera nenhuma preferência sem você clicar nele.
 
@@ -296,7 +345,7 @@ contas numa coluna só e deixa a barra lateral ainda mais limpa.
 O addon é uma WebExtension (Manifest V3) com uma *Experiment API*
 (`experiments/unfoundTheme/`) que roda com privilégios do Thunderbird:
 
-- No Thunderbird 158 e no 159 cada parte da janela é um documento separado:
+- Do Thunderbird 158 ao 161 cada parte da janela é um documento separado:
   `messenger.xhtml` (barra unificada, barra de áreas, abas), `about:3pane`
   (pastas, lista, moldura da leitura) dentro de cada aba de e-mail,
   `about:message` (cabeçalho da mensagem), o corpo da mensagem, a janela de
@@ -323,16 +372,25 @@ O addon é uma WebExtension (Manifest V3) com uma *Experiment API*
   `about:3pane` faz o CSS esconder a árvore e sobrepor, com `!important`, a
   variável de largura que o splitter grava no `<body>` — a largura salva pelo
   Thunderbird não é tocada. Para que nenhum redimensionamento a grave
-  estreita, o splitter do painel de pastas fica com `disabled` enquanto o
-  trilho está recolhido (no Thunderbird 159 ele também responde às setas, e
-  mediria o trilho), e o decorador o devolve no estado que o Thunderbird quer
-  ao expandir ou ao desativar o addon. As não lidas vêm de um ouvinte de pastas
+  estreita, o splitter do painel de pastas fica com `disabled` enquanto o trilho
+  está recolhido (do Thunderbird 159 ao 161 ele também responde às setas, e
+  mediria o trilho), e o decorador o devolve no estado que o Thunderbird quer ao
+  expandir ou ao desativar o addon. As não lidas vêm de um ouvinte de pastas
   (`MailServices.mailSession`), as contas de observadores de preferências e as
-  fotos do catálogo de observadores do catálogo; o estado recolhido fica no
+  fotos do catálogo de observadores do catálogo de endereços; o estado
+  recolhido fica no
   xulstore.
 - O tema claro/escuro forçado usa `prefersColorSchemeOverride` do contexto de
   navegação de cada janela, então tudo que segue o `prefers-color-scheme` do
-  Thunderbird acompanha.
+  Thunderbird acompanha. No Thunderbird 161, onde o tema do Thunderbird grava o
+  seu esquema num `<meta name="color-scheme">` de cada documento com tema, e
+  esse `<meta>` vale mais que o override, o addon também grava a escolha
+  Claro/Escuro nesse `<meta>` (e de novo a cada troca de tema, pelo evento
+  `windowlwthemeupdate` que o tema dispara). Isso vale para todo documento de
+  sistema que tenha o atributo `lightweightthemes` na raiz, também os que o
+  addon não estiliza (Central de contas, painel de Contatos, diálogos): neles o
+  addon não põe folha nem atributo `unf-*`, só acompanha o `<meta>`. Em
+  Automático ou ao desativar o addon, devolve o valor que o tema tinha posto.
 - Cada início do addon é uma **instância** com id próprio, dona do que pôs nas
   janelas: o host `resource://theunfound-theme-<id>/`, os atributos de raiz
   `unf-*` (o `unf-ui` guarda o id do dono; `unf-light-sidebar` e
@@ -373,14 +431,15 @@ LICENSE                         Mozilla Public License 2.0
 
 ## Limitações conhecidas
 
-- Testado no Thunderbird 158 (Linux, Fedora) e no 159 (Linux, build oficial
-  da Mozilla). Os seletores dependem da estrutura interna do Thunderbird e
-  podem precisar de ajustes em versões futuras. O `strict_min_version` é 140
-  (ESR), mas versões antigas não foram testadas. Como o addon usa uma
-  *Experiment API*, o Thunderbird exige um `strict_max_version`: ele está em
-  `159.*`. Ao atualizar o Thunderbird para uma versão maior, suba esse número
-  em `addon/manifest.json` e gere o `.xpi` de novo — `scripts/build.sh` recusa
-  empacotar sem ele.
+- Testado no Thunderbird 158 (Linux, Fedora), no 159 (Linux, build oficial da
+  Mozilla) e no 161 (Linux, Fedora, pacote 161.0-1.fc44). A 160 não foi aberta:
+  só as fontes dela foram comparadas com as da 159 e da 161. Os seletores
+  dependem da estrutura interna do Thunderbird e podem precisar de ajustes em
+  versões futuras. O `strict_min_version` é 140 (ESR), mas versões antigas não
+  foram testadas. Como o addon usa uma *Experiment API*, o Thunderbird exige um
+  `strict_max_version`: ele está em `161.*`. Ao atualizar o Thunderbird para uma
+  versão maior, suba esse número em `addon/manifest.json` e gere o `.xpi` de
+  novo — `scripts/build.sh` recusa empacotar sem ele.
 - O visual é uma recriação com CSS próprio — nenhum ícone, fonte ou imagem de
   outro programa é usado. Os ícones continuam os do Thunderbird.
 - Não acrescenta nenhum recurso de triagem (caixa de entrada inteligente,
@@ -395,9 +454,16 @@ LICENSE                         Mozilla Public License 2.0
 - No tema forçado (Claro/Escuro diferente do sistema), o corpo de e-mails HTML
   segue o modo escuro nativo do Thunderbird, que tem um botão próprio no
   cabeçalho da mensagem.
+- No Thunderbird 161, com o tema Sistema, a Central de contas enquanto está
+  escondida não acompanha uma mudança do esquema claro/escuro do sistema
+  operacional: o `<meta>` dela só se atualiza quando ela é mostrada ou quando o
+  tema é atualizado. Se você desativar o addon nesse intervalo, ela volta com o
+  valor antigo do tema e se corrige ao ser mostrada. É comportamento do
+  Thunderbird, não do addon.
 - Agenda, tarefas e bate-papo (que ficam na janela principal) herdam só a
-  paleta geral, sem desenho específico. O catálogo de endereços e a aba de
-  resultados da pesquisa global não são alterados.
+  paleta geral, sem desenho específico. O catálogo de endereços (que, no
+  Thunderbird 161, só segue o Claro/Escuro forçado) e a aba de resultados da
+  pesquisa global não recebem o desenho do addon.
 - Temas de terceiros (temas "leves") são sobrepostos pelas cores do addon.
 - **Nome inteligente:** é uma heurística, não um filtro antifraude. "Conhecido"
   depende do seu catálogo: um contato que escreve de um endereço novo cai em
@@ -421,7 +487,7 @@ LICENSE                         Mozilla Public License 2.0
   locais mostram a Entrada global. A foto escolhida nas opções é guardada pela
   chave interna da conta (`accountN`): se a conta for apagada e outra criada
   com a mesma chave, ela herda a foto. Enquanto o painel está recolhido, o
-  splitter não pode ser arrastado nem, no Thunderbird 159, movido pelas
+  splitter não pode ser arrastado nem, do Thunderbird 159 ao 161, movido pelas
   setas: ele volta ao expandir.
 - **Auto Profile Picture:** convivência testada com a versão 2.6.0 — quando ele
   tem foto ou logo, ela ocupa o lugar do nosso avatar (mesmo tamanho, sempre
@@ -446,9 +512,20 @@ tools/dev.sh stop
 - `tools/tbctl.py` — driver Marionette sem dependências (`launch`, `exec` com
   `await` e `--args`, `shot` com `--window-type`/`--size`, `quit`). Sobe
   `/usr/bin/thunderbird`, ou o binário de `TB_BIN=`, com
-  `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`: no Thunderbird 159 o Marionette só roda
-  script com privilégio com essa variável, porque a flag
-  `--remote-allow-system-access`, que o 158 aceita, deixou de existir.
+  `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`: do Thunderbird 159 em diante o Marionette
+  só roda script com privilégio com essa variável, porque a flag
+  `--remote-allow-system-access`, que o 158 aceita, deixou de existir. A cada
+  `launch` ele também grava no `user.js` do perfil as fontes do sistema fixas
+  em `sans-serif` 14px (`ui.font.caption`, `icon`, `menu`, `message-box`,
+  `small-caption`, `status-bar` e `-moz-pull-down-menu`), as barras de rolagem
+  não sobrepostas (`ui.useOverlayScrollbars`) e o botão de fechar da barra de
+  título própria (`ui.GtkCSDAvailable`, `ui.GtkCSDCloseButton`): o Thunderbird
+  161 headless resolve toda fonte do sistema para 16px, usa barras
+  sobrepostas e esconde o botão de fechar, e sem isso as capturas de
+  desenvolvimento deixam de bater com as de referência. Esses valores têm que
+  estar no `user.js` antes da primeira janela, porque o tamanho de fonte da
+  interface e a altura da linha dos cartões são calculados uma vez só, na
+  partida.
 - `tools/seed-profile.js` — cria uma conta POP fictícia (sem rede) e ~25
   mensagens realistas em português.
 - `tools/seed-senders.js` — contatos no catálogo (pessoal e "Endereços
