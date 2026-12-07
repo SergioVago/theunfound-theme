@@ -36,6 +36,12 @@ const OPTION_ATTRIBUTES = [
   "unf-sender",
 ];
 const DECORATOR_GLOBAL = "UnfoundSkinDecorator";
+// Thunderbird 161+: o LightweightThemeConsumer escreve o esquema de cores do
+// tema neste <meta name="color-scheme"> de cada documento com tema, e o evento
+// abaixo sai da janela logo depois de cada atualização do tema.
+const COLOR_SCHEME_META = "color-scheme-meta";
+const THEME_UPDATE_EVENT = "windowlwthemeupdate";
+const THEMED_ATTRIBUTE = "lightweightthemes";
 
 function resourceHandler() {
   return Services.io
@@ -114,6 +120,23 @@ function isAlive(obj) {
   return obj && !Cu.isDeadWrapper(obj);
 }
 
+/**
+ * Documento de chrome com tema do Thunderbird: no 161 todo documento de
+ * sistema cuja raiz tem o atributo lightweightthemes ganha o seu próprio
+ * LightweightThemeConsumer (e o seu <meta color-scheme>), tenha o addon folha
+ * nele ou não (Central de contas, painel de Contatos do compose, diálogos...).
+ */
+function isThemedChromeDocument(doc) {
+  try {
+    return !!(
+      doc.nodePrincipal?.isSystemPrincipal &&
+      doc.documentElement?.hasAttribute(THEMED_ATTRIBUTE)
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
 /** Desinstala e apaga o decorador desta instância na janela. */
 function removeDecorator(win, name) {
   try {
@@ -148,9 +171,17 @@ class UnfoundInjector {
     this.host = `theunfound-theme-${this.id}`.toLowerCase();
     this.options = { ...DEFAULT_OPTIONS };
     this.documents = new Set();
+    // Documentos com tema em que o addon NÃO põe folha nem atributo unf-*:
+    // só o <meta color-scheme> é acompanhado (ver trackThemedDocument).
+    this.themedDocuments = new Set();
+    this.trackedThemed = new WeakSet();
     this.styledDocuments = new WeakSet();
     this.specs = new WeakMap();
     this.colorWindows = new Map();
+    // Por documento: o conteúdo do <meta color-scheme> que o tema pôs, para
+    // devolvê-lo ao sair do tema forçado, e o ouvinte da atualização do tema.
+    this.metaStates = new WeakMap();
+    this.metaListeners = new WeakMap();
     this.running = false;
     this.superseded = false;
   }
@@ -221,6 +252,12 @@ class UnfoundInjector {
       this.unstyleDocument(doc);
     }
     this.documents.clear();
+    for (const doc of this.liveThemedDocuments()) {
+      this.unwatchColorSchemeMeta(doc);
+      this.setColorSchemeMeta(doc, null);
+      this.trackedThemed.delete(doc);
+    }
+    this.themedDocuments.clear();
 
     // Só desfaz o tema forçado onde o valor ainda é o que esta instância pôs,
     // e não quando outra instância já assumiu (ela cuida das janelas).
@@ -264,7 +301,11 @@ class UnfoundInjector {
 
     for (const doc of this.liveDocuments()) {
       this.applyRootAttributes(doc);
+      this.applyColorSchemeMeta(doc);
       this.configureDecorator(doc);
+    }
+    for (const doc of this.liveThemedDocuments()) {
+      this.applyColorSchemeMeta(doc);
     }
     for (const win of Services.wm.getEnumerator(null)) {
       this.applyColorScheme(win);
@@ -293,17 +334,81 @@ class UnfoundInjector {
     }
     if (specFor(doc)) {
       this.styleDocument(doc);
+    } else if (isThemedChromeDocument(doc)) {
+      this.trackThemedDocument(doc);
     }
   }
 
   *liveDocuments() {
-    for (const ref of this.documents) {
+    yield* this.liveRefs(this.documents);
+  }
+
+  *liveThemedDocuments() {
+    yield* this.liveRefs(this.themedDocuments);
+  }
+
+  *liveRefs(refs) {
+    for (const ref of refs) {
       const doc = ref.deref();
       if (!isAlive(doc) || !doc.defaultView) {
-        this.documents.delete(ref);
+        refs.delete(ref);
         continue;
       }
       yield doc;
+    }
+  }
+
+  /**
+   * Documento com tema que o addon não estiliza: guarda só uma referência
+   * fraca (fora de this.documents: não recebe atributos unf-* nem folhas) e
+   * acompanha o <meta color-scheme> do tema. O consumer cria o <meta> depois
+   * de document-element-inserted (no DOMContentLoaded) e avisa com o evento
+   * windowlwthemeupdate, que o ouvinte abaixo pega.
+   */
+  trackThemedDocument(doc) {
+    if (this.trackedThemed.has(doc)) {
+      return;
+    }
+    this.trackedThemed.add(doc);
+    this.themedDocuments.add(new WeakRef(doc));
+    this.watchColorSchemeMeta(doc);
+    this.applyColorSchemeMeta(doc);
+  }
+
+  /**
+   * Os documentos de uma janela: os das árvores de navegação dela e os dos
+   * <browser>/<iframe> de cada documento (o <browser type="content"> de uma
+   * aba, como a do Catálogo de endereços, começa uma árvore própria, que
+   * getAllBrowsingContextsInSubtree() não alcança).
+   */
+  *windowDocuments(win) {
+    let contexts = [];
+    try {
+      contexts = win.browsingContext.getAllBrowsingContextsInSubtree();
+    } catch (e) {
+      return;
+    }
+    const seen = new Set();
+    const pending = [];
+    for (const bc of contexts) {
+      try {
+        pending.push(bc.docShell?.domWindow?.document);
+      } catch (e) {}
+    }
+    while (pending.length) {
+      const doc = pending.pop();
+      if (!doc || seen.has(doc)) {
+        continue;
+      }
+      seen.add(doc);
+      yield doc;
+      try {
+        for (const el of doc.querySelectorAll("browser, iframe")) {
+          try {
+            pending.push(el.contentDocument);
+          } catch (e) {}
+        }
+      } catch (e) {}
     }
   }
 
@@ -311,21 +416,11 @@ class UnfoundInjector {
     if (isTopLevelChromeWindow(win)) {
       this.applyColorScheme(win);
     }
-    let contexts = [];
-    try {
-      contexts = win.browsingContext.getAllBrowsingContextsInSubtree();
-    } catch (e) {
-      return;
-    }
-    for (const bc of contexts) {
-      let doc = null;
-      try {
-        doc = bc.docShell?.domWindow?.document;
-      } catch (e) {
-        continue;
-      }
-      if (doc && specFor(doc)) {
+    for (const doc of this.windowDocuments(win)) {
+      if (specFor(doc)) {
         this.styleDocument(doc);
+      } else if (isThemedChromeDocument(doc)) {
+        this.trackThemedDocument(doc);
       }
     }
   }
@@ -352,6 +447,87 @@ class UnfoundInjector {
     } catch (e) {
       console.error(e);
     }
+  }
+
+  /**
+   * Claro/Escuro forçado nos documentos com tema. No Thunderbird 159 o tema
+   * escolhia o esquema de cores pelo prefersColorSchemeOverride da janela, o
+   * mesmo que o addon usa: no 159 o tema reescrevia o mesmo override a cada
+   * atualização e em cada janela nova, e o addon só o regravava no
+   * configure() (hoje também no ouvinte do evento de atualização do tema, ver
+   * watchColorSchemeMeta). No 161 o tema (claro, escuro, ou o "Sistema" com a
+   * área de trabalho escura) escreve o esquema no <meta name="color-scheme">
+   * de cada documento com tema, e um <meta> de uma só opção vale mais que o
+   * override: matchMedia("(prefers-color-scheme)") e light-dark() ficam no
+   * esquema do tema e a escolha do addon não pega. Então, com Claro/Escuro, o
+   * addon grava o valor escolhido nesse <meta> (e de novo a cada atualização
+   * do tema, que o sobrescreve); em Automático devolve o que o tema tinha
+   * posto. Vale para todo documento com tema, estilizado pelo addon ou não
+   * (trackThemedDocument). fromThemeUpdate: o tema acabou de escrever o <meta>.
+   */
+  applyColorSchemeMeta(doc, fromThemeUpdate = false) {
+    const forced = this.options.theme == "auto" ? null : this.options.theme;
+    this.setColorSchemeMeta(doc, forced, fromThemeUpdate);
+  }
+
+  setColorSchemeMeta(doc, forced, fromThemeUpdate = false) {
+    if (this.specs.get(doc) === MESSAGE_CONTENT) {
+      return;
+    }
+    const meta = doc.getElementById(COLOR_SCHEME_META);
+    if (!meta) {
+      return;
+    }
+    let state = this.metaStates.get(doc);
+    if (!forced) {
+      if (state && !fromThemeUpdate) {
+        meta.content = state.native;
+      }
+      this.metaStates.delete(doc);
+      return;
+    }
+    if (!state) {
+      state = { native: meta.content };
+      this.metaStates.set(doc, state);
+    } else if (fromThemeUpdate) {
+      state.native = meta.content;
+    }
+    if (meta.content != forced) {
+      meta.content = forced;
+    }
+  }
+
+  watchColorSchemeMeta(doc) {
+    if (
+      this.specs.get(doc) === MESSAGE_CONTENT ||
+      this.metaListeners.has(doc)
+    ) {
+      return;
+    }
+    const win = doc.defaultView;
+    const listener = () => {
+      if (this.running && isAlive(doc)) {
+        // O tema dispara o evento depois de escrever; no 159 a escrita dele
+        // inclui o override da janela, que volta para o valor escolhido.
+        if (this.options.theme != "auto") {
+          this.applyColorScheme(doc.defaultView);
+        }
+        this.applyColorSchemeMeta(doc, true);
+      }
+    };
+    win.addEventListener(THEME_UPDATE_EVENT, listener);
+    this.metaListeners.set(doc, listener);
+  }
+
+  unwatchColorSchemeMeta(doc) {
+    const listener = this.metaListeners.get(doc);
+    if (!listener) {
+      return;
+    }
+    this.metaListeners.delete(doc);
+    try {
+      doc.defaultView.removeEventListener(THEME_UPDATE_EVENT, listener);
+    } catch (e) {}
   }
 
   applyRootAttributes(doc) {
@@ -387,6 +563,8 @@ class UnfoundInjector {
       }
     }
     this.applyRootAttributes(doc);
+    this.watchColorSchemeMeta(doc);
+    this.applyColorSchemeMeta(doc);
 
     // The message body browser is a separate (content) tree, so it is not
     // reached by getAllBrowsingContextsInSubtree(); pick it up from here.
@@ -415,6 +593,8 @@ class UnfoundInjector {
 
   unstyleDocument(doc) {
     const win = doc.defaultView;
+    this.unwatchColorSchemeMeta(doc);
+    this.setColorSchemeMeta(doc, null);
     const decorator = win[DECORATOR_GLOBAL];
     if (decorator?.instance == this.id) {
       removeDecorator(win, DECORATOR_GLOBAL);
