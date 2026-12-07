@@ -246,6 +246,17 @@
   background-color: var(--unf-hover);
 }
 
+/* Pasta com o menu de contexto aberto (sem ser a selecionada): o tom é o azul
+ * suave do addon a 10%, como no Thunderbird 159, que misturava
+ * --treeitem-background-active (acima). O 161 moveu a regra para
+ * shared/list-container.css e passou a misturar --selected-item-color, que o
+ * tokens.css deixa no azul cheio: o fundo ficava bem mais forte na barra
+ * clara e em alto contraste. O :where() mantém a especificidade abaixo do
+ * :hover acima e da regra da barra escura (sidebar.css), que seguem mandando. */
+:root[unf-ui] #folderTree li:where(.context-menu-target):not(.selected) > .container {
+  background-color: color-mix(in srgb, var(--treeitem-background-active) 10%, transparent);
+}
+
 :root[unf-ui] #folderTree li.selected > .container {
   background-color: var(--unf-pressed);
 }
