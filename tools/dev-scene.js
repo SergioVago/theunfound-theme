@@ -54,7 +54,7 @@ if (target) {
 await new Promise(r => setTimeout(r, 1500));
 about3Pane.threadTree.table.body.focus();
 return {
-  folder: about3Pane.gFolder?.prettyName,
+  folder: about3Pane.gFolder?.localizedName,
   selected: target?.mime2DecodedSubject ?? null,
   size: [window.outerWidth, window.outerHeight],
   dark: window.matchMedia("(prefers-color-scheme: dark)").matches,

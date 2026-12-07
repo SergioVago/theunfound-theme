@@ -30,6 +30,29 @@ user_pref("mailnews.start_page.enabled", false);
 user_pref("mail.rights.version", 1);
 user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
 user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+// Ambiente de fonte e rolagem estável. O Thunderbird 161 headless resolve toda
+// palavra-chave de fonte do sistema para 16px, usa barras de rolagem
+// sobrepostas e esconde o botão de fechar do CSD, e os screenshots deixam de
+// bater com as referências de 158 e 159. Estes valores têm que estar no
+// user.js antes de a primeira janela registrar: a UIFontSize.osValue e a
+// altura da linha dos cartões são calculadas uma vez só, na partida.
+user_pref("ui.font.caption", "sans-serif");
+user_pref("ui.font.caption.size", "14");
+user_pref("ui.font.icon", "sans-serif");
+user_pref("ui.font.icon.size", "14");
+user_pref("ui.font.menu", "sans-serif");
+user_pref("ui.font.menu.size", "14");
+user_pref("ui.font.message-box", "sans-serif");
+user_pref("ui.font.message-box.size", "14");
+user_pref("ui.font.small-caption", "sans-serif");
+user_pref("ui.font.small-caption.size", "14");
+user_pref("ui.font.status-bar", "sans-serif");
+user_pref("ui.font.status-bar.size", "14");
+user_pref("ui.font.-moz-pull-down-menu", "sans-serif");
+user_pref("ui.font.-moz-pull-down-menu.size", "14");
+user_pref("ui.useOverlayScrollbars", 0);
+user_pref("ui.GtkCSDAvailable", 1);
+user_pref("ui.GtkCSDCloseButton", 1);
 """
 
 
