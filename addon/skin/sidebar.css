@@ -19,8 +19,9 @@
  *   volta sozinha ao remover o atributo — desde que ninguém redimensione o
  *   painel pelo #folderPaneSplitter enquanto isso: o splitter mediria o
  *   trilho e gravaria a largura estreita. Esta folha barra o mouse; o
- *   teclado, que o TB 159 passou a aceitar, fica com o `disabled` que o
- *   decorador põe no splitter (ver a regra do #folderPaneSplitter abaixo). */
+ *   teclado, que o TB 159 passou a aceitar (e segue aceitando no 160 e no
+ *   161), fica com o `disabled` que o decorador põe no splitter (ver a
+ *   regra do #folderPaneSplitter abaixo). */
 
 :root[unf-ui] {
   --unf-rail-width: 60px;
@@ -385,17 +386,18 @@
 
 /* No modo trilho o splitter mede o trilho: qualquer redimensionamento que
  * terminasse gravaria a largura estreita como a largura salva do painel.
- * Aqui sai o mouse. No TB 159 o splitter também é operável pelo teclado
- * (tabIndex 0, role=separator, as setas redimensionam e o keyup grava), e
- * isso o CSS não alcança: o decorador põe `disabled` no #folderPaneSplitter
- * enquanto o trilho estiver recolhido (ver holdFolderSplitter em
- * content/sidebarDecorator.js), o que o tira do Tab e faz o pane-splitter
- * ignorar keydown e mousedown. Esta regra fica mesmo assim, de reserva: é o
- * que segura o mouse se o atributo de raiz sobrar sem o decorador (sem ela,
- * um arrasto gravaria 60px). Por causa dela, clique e arrasto na faixa do
- * splitter caem no que está embaixo — a borda da lista de mensagens, que o
- * splitter cobre em 4px —, o que bate com o que se vê ali: sem cursor de
- * redimensionar, aquela faixa é da lista. */
+ * Aqui sai o mouse. Do TB 159 ao 161 o splitter também é operável pelo
+ * teclado (tabIndex 0, role=separator, as setas redimensionam e o keyup
+ * grava), e isso o CSS não alcança: o decorador põe `disabled` no
+ * #folderPaneSplitter enquanto o trilho estiver recolhido (ver
+ * holdFolderSplitter em content/sidebarDecorator.js), o que o tira do Tab e
+ * faz o pane-splitter (pane-splitter.mjs desde o 160) ignorar keydown e
+ * mousedown. Esta regra fica mesmo assim, de reserva: é o que segura o mouse
+ * se o atributo de raiz sobrar sem o decorador (sem ela, um arrasto gravaria
+ * 60px). Por causa dela, clique e arrasto na faixa do splitter caem no que
+ * está embaixo — a borda da lista de mensagens, que o splitter cobre em 4px
+ * —, o que bate com o que se vê ali: sem cursor de redimensionar, aquela
+ * faixa é da lista. */
 :root[unf-ui][unf-folder-rail] #folderPaneSplitter {
   pointer-events: none;
 }

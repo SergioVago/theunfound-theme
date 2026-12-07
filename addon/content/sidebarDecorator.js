@@ -16,7 +16,7 @@
  *    splitter enquanto `unf-folder-rail` estiver na raiz, o decorador solta o
  *    painel da trava de tamanho do #messagePaneSplitter (resize-lock-ids),
  *    que grava essa largura inline com !important e venceria a folha, e põe
- *    `disabled` no #folderPaneSplitter, que no TB 159 o teclado também move.
+ *    `disabled` no #folderPaneSplitter, que do TB 159 ao 161 o teclado move.
  * Segue o protocolo de dono da 0.2.1: o experimento carrega este script como
  * window.UnfoundSkinDecorator, marca nele a instância dona (decorator.instance)
  * e o substitui/desinstala quando outra instância assume. Os atributos de raiz
@@ -412,8 +412,8 @@
           syncSplitterLock(pane);
         }
       });
-      // Com o splitter retido, o foco que chegar a ele vai para o trilho. No
-      // 159 o tabIndex -1 o tira do Tab, não do focus(): o tabmail guarda o
+      // Com o splitter retido, o foco que chegar a ele vai para o trilho. Do 159
+      // ao 161 o tabIndex -1 o tira do Tab, não do focus(): o tabmail guarda o
       // elemento focado ao trocar de aba (tabInfo.lastActiveElement) e o foca
       // na volta, e o foco ficaria num separador desativado debaixo do
       // trilho. No 158 o splitter não recebe foco.
@@ -557,8 +557,8 @@
   // do trilho que o CSS pede. No modo trilho tiramos "folderPane" da lista: o
   // próprio pane-splitter apaga o inline de quem sai dela, e a largura salva no
   // xulstore não é tocada (quem grava lá é o evento splitter-resized, no fim de
-  // um arrasto ou, no TB 159, de um redimensionamento pelas setas — e é por
-  // isso que o #folderPaneSplitter fica desativado no modo trilho, ver
+  // um arrasto ou, do TB 159 ao 161, de um redimensionamento pelas setas — e
+  // é por isso que o #folderPaneSplitter fica desativado no modo trilho, ver
   // holdFolderSplitter).
   //
   // Devolver a lista é mais delicado do que tirar, porque o Thunderbird remede
@@ -589,11 +589,12 @@
 
   /**
    * A propriedade que a trava grava, pela mesma conta do #resizeProperty do
-   * pane-splitter.js: altura quando o splitter é vertical (clássico e largo),
-   * largura quando é horizontal (vertical). Só a trava de largura briga com o
-   * trilho, mas quem lê e escreve tem que usar a propriedade do layout atual —
-   * um "width" gravado num layout de altura é um inline que o Thunderbird
-   * nunca escreveria e, por não estar na conta dele, nunca apagaria.
+   * pane-splitter (.js até o TB 159, módulo .mjs desde o 160): altura quando
+   * o splitter é vertical (clássico e largo), largura quando é horizontal
+   * (vertical). Só a trava de largura briga com o trilho, mas quem lê e
+   * escreve tem que usar a propriedade do layout atual — um "width" gravado
+   * num layout de altura é um inline que o Thunderbird nunca escreveria e,
+   * por não estar na conta dele, nunca apagaria.
    */
   function lockProperty(splitter) {
     return splitter.resizeDirection == "vertical" ? "height" : "width";
@@ -640,11 +641,11 @@
    * o painel: o inline de cada painel da lista, mais o que diz se o retrato
    * ainda vale — o eixo da trava, o tamanho do painel de mensagem e a largura
    * salva do painel de pastas (se um dos dois mudar no modo trilho — o
-   * painel de mensagem segue redimensionável pelo mouse e, no TB 159, pelas
-   * setas —, o retrato se aposenta). Só vale com o painel de pastas na
-   * largura salva: no modo trilho — janela que já abre recolhida, troca de
-   * layout — o inline é o da largura estreita ou nem existe, e devolvê-lo
-   * prenderia o painel no trilho.
+   * painel de mensagem segue redimensionável pelo mouse e, do TB 159 ao
+   * 161, pelas setas —, o retrato se aposenta). Só vale com o painel de
+   * pastas na largura salva: no modo trilho — janela que já abre recolhida,
+   * troca de layout — o inline é o da largura estreita ou nem existe, e
+   * devolvê-lo prenderia o painel no trilho.
    *
    * O retrato velho é jogado fora antes de qualquer teste: um retrato tirado
    * num estado válido não pode sobreviver para um estado em que ele é mentira
@@ -677,7 +678,7 @@
    * pane-layout faz ao restaurar o xulstore (#setValues): destrava tudo,
    * remede e trava de novo. Nada é gravado no xulstore — lá só escreve o
    * evento splitter-resized, no fim de um arrasto ou de um redimensionamento
-   * pelas setas (TB 159).
+   * pelas setas (TB 159 a 161).
    */
   function relockSize(splitter, property) {
     const size = splitter[property];
@@ -775,16 +776,16 @@
     // Painel de mensagem desligado (Exibir > Layout > painel de mensagens):
     // com o #messagePaneSplitter colapsado o Thunderbird destrava tudo de
     // propósito — o lock do #updateLockElements é `#resizeWithWindowActive &&
-    // !this.isCollapsed` no pane-splitter.js, ao reescrever resize-lock-ids e
-    // ao colapsar — e não deixa um inline sequer. Então não há trava para
-    // guardar nem para devolver: a lista vai e volta sozinha, e o que estiver
-    // inline nos painéis da lista é mentira e sai. O retrato também, porque
-    // nesse estado nada mais vigia a geometria (a janela pode ser
-    // redimensionada sem mexer na largura do painel de mensagem, que é o que
-    // aposenta o retrato). Vale inclusive para o detach:
-    // escrever aqui deixaria para trás um inline que o Thunderbird não
-    // escreveria nem apagaria. Quando o painel voltar, o splitter-expanded do
-    // attach chama de novo — e aí o Thunderbird já travou no que mediu.
+    // !this.isCollapsed` no pane-splitter (.mjs desde o 160), ao reescrever
+    // resize-lock-ids e ao colapsar — e não deixa um inline sequer. Então não
+    // há trava para guardar nem para devolver: a lista vai e volta sozinha, e o
+    // que estiver inline nos painéis da lista é mentira e sai. O retrato
+    // também, porque nesse estado nada mais vigia a geometria (a janela pode
+    // ser redimensionada sem mexer na largura do painel de mensagem, que é o
+    // que aposenta o retrato). Vale inclusive para o detach: escrever aqui
+    // deixaria para trás um inline que o Thunderbird não escreveria nem
+    // apagaria. Quando o painel voltar, o splitter-expanded do attach chama de
+    // novo — e aí o Thunderbird já travou no que mediu.
     if (splitter.isCollapsed) {
       pane.lockSnapshot = null;
       clearLockStyle(pane, ids);
@@ -819,8 +820,8 @@
   // No modo trilho o splitter do painel de pastas mede a largura do trilho (o
   // CSS sobrepõe a variável dele), e qualquer redimensionamento que chegue ao
   // fim grava essa largura estreita como a largura salva do painel. A folha
-  // barra o mouse (pointer-events: none), mas no TB 159 o pane-splitter também
-  // é operável pelo teclado: tem tabIndex 0 e role=separator, as setas
+  // barra o mouse (pointer-events: none), mas do TB 159 ao 161 o pane-splitter
+  // também é operável pelo teclado: tem tabIndex 0 e role=separator, as setas
   // redimensionam (Shift, de 50 em 50px) e o keyup ou o blur disparam
   // splitter-resized, que o pane-layout grava no xulstore. Com o trilho
   // recolhido, Tab a partir da última conta caía no splitter, e uma seta
@@ -828,10 +829,17 @@
   // assim depois de reiniciar.
   //
   // Enquanto o trilho estiver recolhido o splitter leva `disabled`, que o
-  // pane-splitter respeita nas duas versões: no 159 isDisabled o tira do Tab
-  // (tabIndex -1, aria-disabled) e faz keydown e mousedown voltarem sem fazer
-  // nada; no 158, que não tem teclado, barra o mousedown. O valor do atributo
-  // é o id da instância, como nos atributos de raiz.
+  // pane-splitter respeita em todas as versões: do 159 ao 161 isDisabled o
+  // tira do Tab (tabIndex -1, aria-disabled) e faz keydown e mousedown
+  // voltarem sem fazer nada; no 158, que não tem teclado, barra o mousedown.
+  // O valor do atributo é o id da instância, como nos atributos de raiz.
+  //
+  // Desde o 160 o pane-splitter é o módulo pane-splitter.mjs (era .js) e, no
+  // 161, o #updateAccessibility guarda o tabindex que tinha (#enabledTabIndex)
+  // e o devolve ao reabilitar, em vez de fixar 0 como fazia o 159. O hold não
+  // depende disso: ele só usa isDisabled e o atributo, e foi conferido no 161
+  // com entrada real (Tab pula o splitter, setas e arrasto não fazem nada, e
+  // ao expandir o tabindex 0 volta e as setas e o arrasto gravam).
   //
   // O Thunderbird também escreve esse atributo: o restoreState() do
   // about3Pane.js faz `folderPaneSplitter.isDisabled = syntheticView` quando a
@@ -842,14 +850,15 @@
   // isDisabled próprio do splitter (ver holdFolderSplitter) responde sempre
   // que sim e o setter só anota o que o Thunderbird quer, que
   // releaseFolderSplitter aplica ao soltar (e, como o tree.focus do attach, a
-  // propriedade sai). No 158 e no 159 esse setter é o único caminho pelo qual
+  // propriedade sai). Do 158 ao 161 esse setter é o único caminho pelo qual
   // o Thunderbird escreve o atributo nesse splitter.
   //
-  // O disabled não encerra um redimensionamento já em andamento: no 159 o
-  // keyup ou o blur o terminam sem olhar isDisabled e medem o painel naquele
-  // instante — com o trilho já estreito, gravariam a largura do trilho. Ele
-  // termina antes, ainda na largura real: o blur encerra o do teclado (o foco
-  // vai para o trilho, ver applyPaneState), o endResize, um arrasto.
+  // O disabled não encerra um redimensionamento já em andamento: do 159 em
+  // diante o keyup ou o blur o terminam sem olhar isDisabled e medem o painel
+  // naquele instante — com o trilho já estreito, gravariam a largura do
+  // trilho. Ele termina antes, ainda na largura real: o blur encerra o do
+  // teclado (o foco vai para o trilho, ver applyPaneState), o endResize, um
+  // arrasto.
 
   function holdFolderSplitter(pane) {
     const splitter = pane.doc.getElementById("folderPaneSplitter");
@@ -883,7 +892,7 @@
     Object.defineProperty(splitter, "isDisabled", {
       configurable: true,
       // O pane-splitter consulta isDisabled no keydown, no mousedown e ao
-      // escolher o tabIndex no 159 (no 158, só no mousedown). Enquanto o hold
+      // escolher o tabIndex no 159-161 (no 158, só no mousedown). Enquanto o hold
       // vale, a resposta é sim mesmo que outro código tire o atributo: uma
       // seta começaria um redimensionamento que o keyup termina sem olhar
       // isDisabled. Numa instância que já saiu, é o getter do próprio
@@ -1085,7 +1094,7 @@
     // shiftKey fica DE FORA de propósito, e a razão importa: "ArrowUp",
     // "Home" e companhia são teclas nomeadas, então event.key não muda com
     // shift e Shift+seta CASA com o switch abaixo. O que torna isso seguro é
-    // só não existir binding de chrome ali: nos omni.ja dos TB 158 e 159, os
+    // só não existir binding de chrome ali: nos omni.ja dos TB 158, 159 e 161, os
     // únicos <key> em ↑/↓/Home/End são key_goStartPage (VK_HOME), o
     // calendar-go-to-today-key (VK_END) e, na composição, os quatro
     // key_moveAttachment{BundleUp,BundleDown,Top,Bottom} (VK_UP/VK_DOWN/
