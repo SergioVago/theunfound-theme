@@ -47,6 +47,20 @@
   background-color: var(--unf-accent-fill-hover) !important;
 }
 
+/* Sem destinatário o Enviar fica desativado, mas a pílula azul continua
+ * cheia: no Thunderbird 159 só o ícone e o texto dos .toolbarbutton-1
+ * desativados esmaeciam (opacity 0.4, messenger.css). No 161 essa regra
+ * saiu e o toolbarbutton.css do toolkit passou a esmaecer o botão inteiro
+ * (--button-opacity-disabled), o que apagava o fundo azul. A cor do texto
+ * já é a do !important acima. */
+:root[unf-ui] #button-send[disabled] {
+  opacity: 1;
+}
+
+:root[unf-ui] #button-send[disabled] :is(.toolbarbutton-icon, .toolbarbutton-text) {
+  opacity: 0.4;
+}
+
 /* Cabeçalhos: De / Para / Assunto */
 :root[unf-ui] #MsgHeadersToolbar {
   background-color: var(--unf-surface);
