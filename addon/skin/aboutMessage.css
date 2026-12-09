@@ -237,14 +237,21 @@
   background-color: var(--unf-surface);
 }
 
+/* A geometria em bloco do cartão da barra de anexos mora em variáveis: a barra
+ * e a compensação de altura logo abaixo precisam ler exatamente os mesmos
+ * valores. Elas herdam para #attachmentBar, filho de #attachmentView. */
 :root[unf-ui] #attachmentView {
+  --unf-attachbar-margin-block-start: 6px;
+  --unf-attachbar-margin-block-end: 10px;
+  --unf-attachbar-border-width: 1px;
+
   background-color: var(--unf-surface);
 }
 
 :root[unf-ui] #attachmentBar {
-  margin: 6px 12px 10px;
+  margin: var(--unf-attachbar-margin-block-start) 12px var(--unf-attachbar-margin-block-end);
   padding: 4px 6px;
-  border: 1px solid var(--unf-border);
+  border: var(--unf-attachbar-border-width) solid var(--unf-border);
   border-radius: var(--unf-radius);
   background-color: var(--unf-surface-2);
   color: var(--unf-text-2);
@@ -257,6 +264,23 @@
 
 :root[unf-ui] #attachmentBar #attachmentSize {
   color: var(--unf-text-3);
+}
+
+/* Do Thunderbird 142 em diante, a lista expandida limita #attachmentView a
+ * min(--preferred-height, 25%) com overflow hidden. A --preferred-height sai do
+ * scrollHeight da lista e da barra, que não contam margem nem borda: sem somar
+ * de volta as margens e bordas do cartão, a área fica 18px menor que o
+ * necessário e a última linha de anexos é cortada. O teto de 25% é do próprio
+ * Thunderbird e continua valendo. No ESR 140, que não tem a classe nem a
+ * variável, a regra não faz nada. */
+:root[unf-ui] #attachmentView.list-expanded {
+  max-block-size: min(
+    calc(
+      var(--preferred-height) + var(--unf-attachbar-margin-block-start) +
+        var(--unf-attachbar-margin-block-end) + 2 * var(--unf-attachbar-border-width)
+    ),
+    25%
+  );
 }
 
 :root[unf-ui] #attachment-splitter {
