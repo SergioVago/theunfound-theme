@@ -4,15 +4,16 @@ Cole a versão **en-US** — os revisores da ATN são internacionais. A versão 
 abaixo, caso prefira.
 
 **Antes de colar:** confirme que `https://github.com/SergioVago/theunfound-theme` já existe e está
-público, e que a tag `v0.4.3` existe e está pública.
+público, e que a tag `v0.4.4` existe e está pública.
 
 Os nomes de arquivo, contagens de linha e números de linha abaixo foram **re-derivados do
-código da 0.4.3** neste worktree (`wc -l`, `grep -n`), nas duas metades (en-US e pt-BR),
+código da 0.4.4** neste worktree (`wc -l`, `grep -n`), nas duas metades (en-US e pt-BR),
 depois da última mudança em `addon/` (o `implementation.js` tem 778 linhas). As medições
-históricas (o relatório do validador da ATN na 0.4.0, os 208 sítios de aninhamento e as 330
-regras da 0.4.1, os 7.408 elementos) vêm com a versão em que foram feitas e não são
-re-derivadas. Se mexer no código antes de submeter, re-derive de novo: divergência entre
-nota e código custa uma rodada de revisão.
+históricas (o relatório do validador da ATN na 0.4.0, os 208 sítios de aninhamento e as
+330 regras da 0.4.1, os 7.408 elementos, e as 293 regras e 920 declarações medidas para a
+0.4.3) vêm com a versão em que foram feitas e não são re-derivadas. Se mexer no código
+antes de submeter, re-derive de novo: divergência entre nota e código custa uma rodada de
+revisão.
 
 ---
 
@@ -21,9 +22,9 @@ nota e código custa uma rodada de revisão.
 ```
 Hello, and thank you for reviewing.
 
-theUnfound Theme 0.4.3 is a pure appearance add-on: it restyles Thunderbird's own windows
+theUnfound Theme 0.4.4 is a pure appearance add-on: it restyles Thunderbird's own windows
 and adds no features, no accounts, no network code. Full source, including this exact
-version, is public at https://github.com/SergioVago/theunfound-theme (tag v0.4.3). The .xpi
+version, is public at https://github.com/SergioVago/theunfound-theme (tag v0.4.4). The .xpi
 is a plain zip of the addon/ directory produced by scripts/build.sh, plus the full MPL 2.0
 LICENSE text at the package root — nothing is minified, bundled, generated or obfuscated,
 so the files in the .xpi are byte-for-byte the files in the repository.
@@ -32,14 +33,86 @@ This is a first submission under a new add-on ID (theme@theunfound.com.br), so t
 existing installed base: nobody receives this version as an update, and there is no
 migration path to test.
 
-What 0.4.3 changes since 0.4.2: manifest.json gets version 0.4.3 and strict_max_version
-"161.*" (was "159.*", see 6), after a check of the add-on on Thunderbird 161.0 that found
-the splitter hold of 0.4.2 working unchanged there (see 2 and 6). sidebarDecorator.js and
-sidebar.css changed in comments only: they now cover Thunderbird 159 to 161 and name
-pane-splitter.mjs, the module that replaced pane-splitter.js in 160.
+What 0.4.4 changes since 0.4.3: manifest.json gets version 0.4.4, and one CSS rule fixes
+the height of the expanded attachment list (below). strict_max_version stays "161.*" (see
+6): 0.4.4 adds no Thunderbird version. No JavaScript changed, there are no new
+permissions, no network access and no new APIs. The fix is CSS under :root[unf-ui], so it
+only reaches the add-on's own documents.
 
-Besides those, three source changes. No new permissions, no network access, no new APIs.
-(b) and (c) are CSS rules under :root[unf-ui], so they only reach the add-on's own
+The attachment-list fix, addon/skin/aboutMessage.css ("Corpo e anexos" section). Opening
+the attachment list in the message reader cut the last row of attachments: only the top
+10px of a 25px row showed. Thunderbird's msgHdrView.js (Bug 1896280, from Thunderbird 142
+on; the code of toggleAttachmentList() and displayAttachmentsForExpandedView() and the
+#attachmentView rules of messageHeader.css are byte-identical in 158.0, 159.0, 160.0 and
+161.0; the rest of msgHdrView.js and messageHeader.css does change between some of them,
+msgHdrView.js in 160.0 and 161.0 and messageHeader.css in 160.0), in
+toggleAttachmentList(true), sets on #attachmentView the custom property --preferred-height
+to attachmentList.scrollHeight + attachmentBar.scrollHeight + 2 + "px", and its
+messageHeader.css caps the expanded view with #attachmentView.list-expanded {
+max-block-size: min(var(--preferred-height), 25%) } under overflow: hidden (in the stock
+layout that "+ 2" equals the two 1px border-block-start borders of #attachmentView and
+#attachmentList, although Thunderbird's comment attributes it to the item's margin). The
+add-on styles #attachmentBar as a card with margin: 6px 12px 10px and a 1px border;
+scrollHeight counts neither, so the view was capped 18px short (6 + 10 + 1 + 1) and
+#attachmentList, which absorbs the shortfall, showed only the top 10px of a 25px row. It
+is not a 161 regression: the add-on has had it since 0.4.0 (commit b72144b, the bar
+margin), on every supported Thunderbird from 142 up. ESR 140 sizes the view differently
+(an attribute height, no .list-expanded class, no --preferred-height) and was not affected
+by this cap.
+
+The change: the bar's block margins and border width are now three custom properties on
+:root[unf-ui] #attachmentView (--unf-attachbar-margin-block-start 6px,
+--unf-attachbar-margin-block-end 10px, --unf-attachbar-border-width 1px), which
+#attachmentBar reads in its margin and border (same computed values as before: margin 6px
+12px 10px 12px, border 1px), and one new rule, :root[unf-ui] #attachmentView.list-expanded
+{ max-block-size: min(calc(var(--preferred-height) +
+var(--unf-attachbar-margin-block-start) + var(--unf-attachbar-margin-block-end) + 2 *
+var(--unf-attachbar-border-width)), 25%) }. It outranks Thunderbird's rule (specificity
+1,3,0 against 1,1,0) and also loads after it, so it wins; it keeps Thunderbird's own 25%
+cap. On ESR 140 the rule is inert by construction: that Thunderbird has no .list-expanded
+class and no --preferred-height, so the selector never matches and the declaration never
+applies (not run there). The stylesheets go from 293 rules and 920 declarations to 294 and
+924: +1 rule (the .list-expanded one) and +4 declarations (the three custom properties and
+max-block-size); the margin and border of #attachmentBar are rewritten to read the
+properties, and compute to what they did.
+
+Verified on Thunderbird 161.0 (Linux, the Fedora package 161.0-1.fc44, BuildID
+20261126092129) in an isolated profile. With 4 attachments at 1440x900 the expanded view
+went from 65px (needed 83, deficit 18) to 83px (deficit 0), the whole row visible; the
+same with 4 attachments at window heights of 600 and 1400px; with 1 attachment at 900 it
+also went from 65 to 83px. At 1440x360 the cap binds (73.25px, between the old 65 and the
+83 needed), so the view fills to the cap and the list scrolls the last row fully into
+view. With 30 attachments the view stays at Thunderbird's 25% cap (208.25px at 1440x900,
+133.25px at 1440x600) and the list scrolls to the last item, as before. With the add-on
+disabled the view is Thunderbird's stock one. The collapsed height (51px) is unchanged,
+and the splitter drag behaves as in Thunderbird without the add-on. Also checked: the list
+toggled by the chevron, by a click on the bar, by Enter and by Space on the bar, repeated
+toggles, switching between messages and mailnews.attachments.display.start_expanded; and
+the dark scheme with 4 attachments. Then I built the .xpi with scripts/build.sh (20 files:
+addon/ plus LICENSE, byte-for-byte the source), installed it permanently into a fresh
+profile under strict compatibility, and repeated the 4-attachment case at 1440x900, before
+and after a restart (view 83px, deficit 0 both times). Before the restart every document
+was decorated (main window, about:3pane, about:message, the stand-alone message window,
+compose); after it, the main window, about:3pane and about:message were checked and
+decorated. The console holds nothing from the add-on, also after disabling and re-enabling
+it, and the rule comes from aboutMessage.css inside the installed .xpi. Parsed by
+Thunderbird 161 (the seven stylesheets through their real resource:// URL and, separately,
+through replaceSync), 294 rules and 924 declarations are kept and none is dropped.
+
+Not exercised: Thunderbird 158, 159 and 160 (their sizing code is the same as 161's, byte
+for byte, compared at the release tags, so the same fix should apply there, but I did not
+run this fix on them), ESR 140 (where the rule is inert by construction), HiDPI and zoom.
+addons-linter was not run on 0.4.4.
+
+What 0.4.3 changed since 0.4.2 (all still in this version, except the version number):
+manifest.json got version 0.4.3 and strict_max_version "161.*" (was "159.*", see 6), after
+a check of the add-on on Thunderbird 161.0 that found the splitter hold of 0.4.2 working
+unchanged there (see 2 and 6). sidebarDecorator.js and sidebar.css changed in comments
+only: they now cover Thunderbird 159 to 161 and name pane-splitter.mjs, the module that
+replaced pane-splitter.js in 160.
+
+Besides those, three source changes in 0.4.3. No new permissions, no network access, no new
+APIs. (b) and (c) are CSS rules under :root[unf-ui], so they only reach the add-on's own
 documents. (a) is JavaScript, and it is the only one that reaches a document the add-on
 does not style, where it writes the "content" of one <meta> element (plus, as before
 0.4.3, the window's prefersColorSchemeOverride when it is a top-level window).
@@ -86,21 +159,21 @@ mix, color-mix(in srgb, var(--treeitem-background-active) 10%, transparent), wri
 :where(.context-menu-target) so its specificity stays below the existing :hover rule and
 the dark-sidebar rule in sidebar.css (neither changed).
 
-Verified on Thunderbird 161.0 in an isolated profile across 5 setups (built-in light,
-built-in dark, System with a light desktop, System with a dark desktop, a third-party light
-theme) x 3 options (Light, Dark, Automatic) in seven documents (main window, about:3pane,
-about:message, compose, Account Central, Contacts sidebar, Address Book tab):
-matchMedia("(prefers-color-scheme: dark)") and the light-dark() tokens agree in all 15
-runs, and the add-on's choice wins when forced. Also checked with a forced choice:
+For 0.4.3, verified on Thunderbird 161.0 in an isolated profile across 5 setups (built-in
+light, built-in dark, System with a light desktop, System with a dark desktop, a
+third-party light theme) x 3 options (Light, Dark, Automatic) in seven documents (main
+window, about:3pane, about:message, compose, Account Central, Contacts sidebar, Address
+Book tab): matchMedia("(prefers-color-scheme: dark)") and the light-dark() tokens agree in
+all 15 runs, and the add-on's choice wins when forced. Also checked with a forced choice:
 switching the theme with those windows open, new windows opened afterwards (including a
 dialog the add-on does not style), and disabling, uninstalling and re-enabling the add-on,
 which puts back every meta and the override, removes the unf-* attributes and leaves no
-listener on the windows. One case is not put back at once, and it is Thunderbird's doing: a
-hidden Account Central does not react to a change of the operating system's colour scheme,
-so after the desktop flips under the System theme it keeps the theme's older meta value
-until it is shown or the theme updates. Also checked: the Send button in a new compose
-window with and without a recipient (light and dark), and the folder context-menu tint with
-the light and the dark sidebar.
+listener on the windows. One case is not put back at once, and it is Thunderbird's doing:
+a hidden Account Central does not react to a change of the operating system's colour
+scheme, so after the desktop flips under the System theme it keeps the theme's older meta
+value until it is shown or the theme updates. Also checked: the Send button in a new
+compose window with and without a recipient (light and dark), and the folder context-menu
+tint with the light and the dark sidebar.
 
 
 1. WHY AN EXPERIMENT API
@@ -163,10 +236,10 @@ It:
   • the per-instance host/attribute scheme and the "theunfound-theme:instance-started"
     observer notification (INSTANCE_TOPIC, line 18) exist so that a late shutdown of an
     older version cannot strip the newer version's styling (this bit is documented in the
-    comment at the top of the file, lines 21-30).
+    comment at the top of the file, lines 20-30).
 
-addon/skin/*.css (2,287 lines total across 7 files: about3pane.css 862, aboutMessage.css
-339, sidebar.css 591, messenger.css 194, tokens.css 136, compose.css 141,
+addon/skin/*.css (2,311 lines total across 7 files: about3pane.css 862, aboutMessage.css
+363, sidebar.css 591, messenger.css 194, tokens.css 136, compose.css 141,
 messageContent.css 24) — plain CSS, loaded as author sheets. The only URLs in them are
 inline data:image/svg+xml icons and one relative @import url("tokens.css") at the top of
 about3pane.css, aboutMessage.css, messenger.css and compose.css; no @font-face, no remote
@@ -193,18 +266,19 @@ defines an own isDisabled accessor on that one element (line 892), over
 PaneSplitter.prototype's, which is left untouched: the getter answers true, and the setter
 only records what Thunderbird's restoreState() asks for. releaseFolderSplitter (line 912)
 deletes the own property and puts back the disabled state Thunderbird asked for. It runs
-when the rail expands (line 527) and in detach() (line 460; the call is at line 497), which
-uninstall() (line 1277) runs for every decorated tab, so disabling the add-on undoes both.
-attach() clears what an instance that failed to clean up left on the splitter (lines
-297-316). The decorator already overrode folderTree.focus the same way in 0.4.1, so that F6
-reaches the rail (line 446). The second fix: restoreSplitterLock (line 709) no longer
-writes an inline width on #folderPane when Thunderbird has no size lock to redo, which left
-the expanded pane deaf to its splitter until the tab reloaded. Both are unchanged in 0.4.3:
-on Thunderbird 161, where pane-splitter is the module pane-splitter.mjs and saves and
-restores its own tabindex when disabled, the hold was checked with real keyboard and mouse
-input. Collapsed, the splitter has tabindex -1 and aria-disabled and Tab skips it; the
-arrow keys and a drag do nothing. Expanded, tabindex "0" is back, aria-disabled is gone,
-and the arrow keys and a drag save the pane width.
+when the rail expands (line 527) and in detach() (line 460; the call is at line 497),
+which uninstall() (line 1277) runs for every decorated tab, so disabling the add-on undoes
+both. attach() clears what an instance that failed to clean up left on the splitter (lines
+297-315). The decorator already overrode folderTree.focus the same way in 0.4.1, so that
+F6 reaches the rail (line 446). The second fix: restoreSplitterLock (line 709) no longer
+writes an inline width on #folderPane when Thunderbird has no size lock to redo, which
+left the expanded pane deaf to its splitter until the tab reloaded. Both are unchanged in
+0.4.3 and 0.4.4. On Thunderbird 161, where pane-splitter is the module pane-splitter.mjs
+and saves and restores its own tabindex when disabled, the hold was checked with real
+keyboard and mouse input on 0.4.3; 0.4.4 changes no JavaScript, so that code is the same.
+Collapsed, the splitter has tabindex -1 and aria-disabled and Tab skips it; the arrow keys
+and a drag do nothing. Expanded, tabindex "0" is back, aria-disabled is gone, and the
+arrow keys and a drag save the pane width.
 
 addon/content/messageDecorator.js (221 lines) — rearranges the about:message header and,
 for the suspicious-sender badge, reads the open message's own Authentication-Results
@@ -276,29 +350,34 @@ a strict maximum version for add-ons that use an Experiment API, and because the
 reads Thunderbird's internal DOM, which can change between major releases. I will ship an
 updated version for each new Thunderbird release.
 
-0.4.3 raises it from "159.*" after checking the add-on on Thunderbird 161.0 (Linux, the
-Fedora package 161.0-1.fc44, BuildID 20261126092129): it installs and enables with strict
-compatibility on, the experiment starts, every document is decorated, the seven stylesheets
-the add-on injects (addon/skin/*.css) load whole, and nothing is thrown in the console. The
-load was measured in a 161 chrome document, with each sheet opened through its real
-resource:// URL and also parsed on its own: none of the 293 style rules and none of the 920
-declarations counted in the source text is dropped by the CSS parser (the chrome-only
+0.4.3 raised it from "159.*" after checking the add-on on Thunderbird 161.0 (Linux, the
+Fedora package 161.0-1.fc44, BuildID 20261126092129), and 0.4.4 leaves it at "161.*" (the
+161.0 build used for the attachment-list fix is that same one). That check found that it
+installs and enables with strict compatibility on, the experiment starts, every document
+is decorated, the seven stylesheets the add-on injects (addon/skin/*.css) load whole, and
+nothing is thrown in the console. The load was measured in a 161 chrome document, with
+each sheet opened through its real resource:// URL and also parsed on its own: none of the
+293 style rules and none of the 920 declarations counted in the source text of 0.4.3 was
+dropped by the CSS parser. I repeated that measurement for 0.4.4 on the installed .xpi:
+294 rules and 924 declarations, none dropped, in the same two ways (the chrome-only
 -moz-context-properties, in three rules, is kept in the rule text but hidden from
-getPropertyValue(), so that check reads the rule text). options.css, which only the options
-page loads, is not part of this measurement. Thunderbird 160 was not run, but its sources
-were diffed against 159's and 161's. About 110 class, id, attribute and custom-property
-names the add-on relies on still exist in 161; aboutMessage.xhtml and aboutMessage.js are
-byte-identical to 159's, and thread-card.mjs differs by an eslint comment only. Of the
-WebExtension and Experiments framework modules, ExtensionSupport, Schemas, ExtensionUtils,
-ExtensionPermissions, ExtensionPageChild and ExtensionStorage are byte-identical to 159's,
-ExtensionCommon.sys.mjs differs by a JSDoc cast, and Extension.sys.mjs (builtin_widget and
-arm64 manifest handling) and ExtensionParent (a runtime windowId) changed in ways that do
-not touch experiment_apis. The one change in 160 that reaches the add-on's code is
-pane-splitter.js becoming the module pane-splitter.mjs, and in 161 its #updateAccessibility
-saving and restoring the tabindex attribute; the splitter hold works unchanged, as
-described under 2. The screenshots match the committed references (taken on 158 and 159)
-region by region, apart from the times in the seed data, the dark message-body text noted
-for 159, and what the fixes listed under "What 0.4.3 changes" address.
+getPropertyValue(), so that check reads the rule text). options.css, which only the
+options page loads, is not part of this measurement. Thunderbird 160 was not run, but its
+sources were diffed against 159's and 161's. About 110 class, id, attribute and
+custom-property names the add-on relies on still exist in 161; aboutMessage.xhtml and
+aboutMessage.js are byte-identical to 159's, and thread-card.mjs differs by an eslint
+comment only. Of the WebExtension and Experiments framework modules, ExtensionSupport,
+Schemas, ExtensionUtils, ExtensionPermissions, ExtensionPageChild and ExtensionStorage are
+byte-identical to 159's, ExtensionCommon.sys.mjs differs by a JSDoc cast, and
+Extension.sys.mjs (builtin_widget and arm64 manifest handling) and ExtensionParent (a
+runtime windowId) changed in ways that do not touch experiment_apis. The one change in 160
+that reaches the add-on's code is pane-splitter.js becoming the module pane-splitter.mjs,
+and in 161 its #updateAccessibility saving and restoring the tabindex attribute; the
+splitter hold works unchanged, as described under 2. The screenshots match the committed
+references (taken on 158 and 159) region by region, apart from the times in the seed data,
+the dark message-body text noted for 159, and what the 0.4.3 fixes listed at the top
+address. I made that comparison for 0.4.3 and have not repeated it for 0.4.4, which
+changes only the height of the expanded attachment list.
 
 0.4.2 had raised it from "158.*" after checking the add-on on Thunderbird 159.0: it
 installs and stays active, none of the selectors it relies on lost its match, the
@@ -322,13 +401,17 @@ MISSING_DATA_COLLECTION_PERMISSIONS.
 were lowered by replacing every "&" with its parent selector, expanding the parent lists.
 No :is() was introduced, and no effective selector and no declaration changed, so the
 add-on looks exactly as 0.4.0 did. 0.4.2 kept that CSS: its stylesheet changes were
-comments only. 0.4.3, the version in front of you, adds three CSS rules and the JavaScript
-that writes the Light/Dark choice into the theme's colour-scheme <meta> (see "What 0.4.3
-changes" at the top); it changes no existing declaration and brings no nested selector
-back. Since not one nested selector is left, those 56 warnings have nothing left to match,
-so the only finding I expect from this upload is the strict_max_version notice. I have not
-uploaded 0.4.1, 0.4.2 or 0.4.3 yet, though, so that is what the change implies, not
-something I have measured.
+comments only. 0.4.3 added three CSS rules and the JavaScript that writes the Light/Dark
+choice into the theme's colour-scheme <meta> (see "What 0.4.3 changed" at the top), and
+changed no existing declaration. 0.4.4, the version in front of you, changes no JavaScript:
+it adds one CSS rule and three custom properties (see "What 0.4.4 changes" at the top), and
+the only existing declarations it touches are the margin and border of #attachmentBar in
+aboutMessage.css, which now read those properties and compute to the same values as
+before. Neither brings a nested selector back (no "&" is left in any stylesheet). Since not
+one nested selector is left, those 56 warnings have nothing left to match, so the only
+finding I expect from this upload is the strict_max_version notice. I have not uploaded
+0.4.1, 0.4.2, 0.4.3 or 0.4.4 yet, though, so that is what the change implies, not something
+I have measured.
 
 Two checks, run on the 0.4.1 rewrite, stand behind the claim that the rewrite changed
 nothing. Across all eight stylesheets, the ordered sequence of (at-rule, selector,
@@ -340,7 +423,7 @@ every stylesheet the mail windows load, which is all of them but options.css.
 
 On validation, so you know I am not surprised by it either: the public addons-linter (the
 Firefox JS edition, v10), which my CI runs, gives a different output on the package you
-have in front of you; I measured it on 0.4.2 (10.15.0) and have not re-run it on 0.4.3,
+have in front of you; I measured it on 0.4.2 (10.15.0) and have not re-run it on 0.4.4,
 whose manifest differs from 0.4.2's only in version and strict_max_version and whose code
 changes are the ones listed at the top. It is a Firefox tool and does not know
 Thunderbird's experiment APIs, so on this .xpi it reports MANIFEST_FIELD_PRIVILEGED for
@@ -373,10 +456,10 @@ Happy to answer anything else, in English or Portuguese — sergio@theunfound.co
 ```
 Olá, e obrigado pela revisão.
 
-O theUnfound Theme 0.4.3 é um addon só de aparência: ele reestiliza as janelas do próprio
+O theUnfound Theme 0.4.4 é um addon só de aparência: ele reestiliza as janelas do próprio
 Thunderbird e não acrescenta nenhuma função, nenhuma conta e nenhum código de rede.
 O código-fonte completo, nesta exata versão, é público em
-https://github.com/SergioVago/theunfound-theme (tag v0.4.3). O .xpi é um zip simples do
+https://github.com/SergioVago/theunfound-theme (tag v0.4.4). O .xpi é um zip simples do
 diretório addon/ gerado por scripts/build.sh, mais o texto integral da licença MPL 2.0
 (LICENSE) na raiz do pacote — nada é minificado, empacotado, gerado ou obscurecido, então
 os arquivos do .xpi são byte a byte os do repositório.
@@ -385,15 +468,87 @@ Esta é a primeira submissão, sob um ID novo (theme@theunfound.com.br): não h�
 instalada anterior — ninguém recebe esta versão como atualização e não há caminho de
 migração a testar.
 
-O que a 0.4.3 muda desde a 0.4.2: o manifest.json muda a version para 0.4.3 e o
-strict_max_version de "159.*" para "161.*" (ver 6), depois de uma conferência do addon no
-Thunderbird 161.0 que achou o hold do splitter da 0.4.2 funcionando sem mudança ali (ver 2
-e 6). O sidebarDecorator.js e o sidebar.css mudaram só em comentários: agora cobrem do
-Thunderbird 159 ao 161 e citam o pane-splitter.mjs, o módulo que trocou o pane-splitter.js
-na 160.
+O que a 0.4.4 muda desde a 0.4.3: o manifest.json muda a version para 0.4.4, e uma regra
+de CSS corrige a altura da lista de anexos expandida (abaixo). O strict_max_version
+continua "161.*" (ver 6): a 0.4.4 não acrescenta nenhuma versão do Thunderbird. Nenhum
+JavaScript mudou, não há permissão nova, nem acesso à rede, nem API nova. A correção é CSS
+sob :root[unf-ui], então só alcança os documentos do próprio addon.
 
-Além disso, três mudanças no código-fonte. Nenhuma permissão nova, nenhum acesso à rede,
-nenhuma API nova. (b) e (c) são regras de CSS sob :root[unf-ui], então só alcançam os
+A correção da lista de anexos, addon/skin/aboutMessage.css (seção "Corpo e anexos"). Ao
+abrir a lista de anexos no leitor de mensagens, a última linha de anexos aparecia cortada:
+só os 10px de cima de uma linha de 25px. O msgHdrView.js do Thunderbird (Bug 1896280, do
+Thunderbird 142 em diante; o código da toggleAttachmentList() e da
+displayAttachmentsForExpandedView() e as regras do #attachmentView no messageHeader.css
+são byte a byte os mesmos na 158.0, 159.0, 160.0 e 161.0; o resto do msgHdrView.js e do
+messageHeader.css muda entre algumas delas, o msgHdrView.js na 160.0 e na 161.0 e o
+messageHeader.css na 160.0), em toggleAttachmentList(true), grava no #attachmentView a
+propriedade customizada --preferred-height como attachmentList.scrollHeight +
+attachmentBar.scrollHeight + 2 + "px", e o messageHeader.css dele limita a área expandida
+com #attachmentView.list-expanded { max-block-size: min(var(--preferred-height), 25%) }
+sob overflow: hidden (no layout de fábrica esse "+ 2" equivale às duas bordas de 1px de
+border-block-start do #attachmentView e do #attachmentList, embora o comentário do
+Thunderbird o atribua à margem do item). O addon estiliza o #attachmentBar como um cartão
+com margin: 6px 12px 10px e borda de 1px; o scrollHeight não conta nenhuma das duas, então
+a área era limitada 18px abaixo do necessário (6 + 10 + 1 + 1) e o #attachmentList, que
+absorve a falta, mostrava só os 10px de cima de uma linha de 25px. Não é regressão da 161:
+o addon tem isso desde a 0.4.0 (commit b72144b, a margem da barra), em todo Thunderbird
+suportado a partir do 142. O ESR 140 dimensiona a área de outro jeito (altura em atributo,
+sem a classe .list-expanded e sem a --preferred-height) e não era afetado por esse teto.
+
+A mudança: as margens de bloco e a espessura da borda da barra viraram três propriedades
+customizadas em :root[unf-ui] #attachmentView (--unf-attachbar-margin-block-start 6px,
+--unf-attachbar-margin-block-end 10px, --unf-attachbar-border-width 1px), que o
+#attachmentBar lê em margin e border (os mesmos valores computados de antes: margin 6px
+12px 10px 12px, borda de 1px), e uma regra nova, :root[unf-ui]
+#attachmentView.list-expanded { max-block-size: min(calc(var(--preferred-height) +
+var(--unf-attachbar-margin-block-start) + var(--unf-attachbar-margin-block-end) + 2 *
+var(--unf-attachbar-border-width)), 25%) }. Ela tem especificidade maior que a da regra do
+Thunderbird (1,3,0 contra 1,1,0) e vem depois dela, então vale; mantém o teto de 25% do
+próprio Thunderbird. No ESR 140 a regra não faz nada, por construção: aquele Thunderbird
+não tem a classe .list-expanded nem a --preferred-height, então o seletor nunca casa e a
+declaração nunca se aplica (não rodei lá). As folhas passam de 293 regras e 920
+declarações para 294 e 924: +1 regra (a do .list-expanded) e +4 declarações (as três
+propriedades e o max-block-size); a margin e a border do #attachmentBar são reescritas
+para ler as propriedades e computam o que já computavam.
+
+Conferido no Thunderbird 161.0 (Linux, o pacote Fedora 161.0-1.fc44, BuildID
+20261126092129) em um perfil isolado. Com 4 anexos em 1440x900 a área expandida passou de
+65px (precisava de 83, falta de 18) para 83px (falta 0), com a linha inteira visível; o
+mesmo com 4 anexos em janelas de 600 e 1400px de altura; com 1 anexo em 900 ela também foi
+de 65 para 83px. Em 1440x360 o teto é que manda (73,25px, entre os 65 de antes e os 83
+necessários), então a área enche até o teto e a lista rola a última linha para a vista por
+inteiro. Com 30 anexos a área fica no teto de 25% do Thunderbird (208,25px em 1440x900,
+133,25px em 1440x600) e a lista rola até o último item, como antes. Com o addon desativado
+a área é a de fábrica do Thunderbird. A altura recolhida (51px) não mudou, e o arrasto do
+divisor se comporta como no Thunderbird sem o addon. Também conferidos: a lista aberta e
+fechada pela seta, por um clique na barra, por Enter e por Espaço na barra, em aberturas e
+fechamentos repetidos, ao trocar de mensagem e com
+mailnews.attachments.display.start_expanded; e o esquema escuro com 4 anexos. Depois gerei
+o .xpi com scripts/build.sh (20 arquivos: addon/ mais o LICENSE, byte a byte o
+código-fonte), instalei de forma permanente num perfil novo com a verificação estrita de
+compatibilidade e repeti o caso de 4 anexos em 1440x900, antes e depois de reiniciar (área
+de 83px, falta 0 nas duas vezes). Antes de reiniciar todos os documentos foram decorados
+(janela principal, about:3pane, about:message, a janela de mensagem avulsa, composição);
+depois, a janela principal, o about:3pane e o about:message foram conferidos e estavam
+decorados. O console não mostra nada do addon, também depois de desativar e reativar, e a
+regra vem do aboutMessage.css de dentro do .xpi instalado. Analisadas pelo Thunderbird 161
+(as sete folhas pelo endereço resource:// real e, à parte, por replaceSync), 294 regras e
+924 declarações são mantidas e nenhuma é descartada.
+
+Não exercitados: Thunderbird 158, 159 e 160 (o código de dimensionamento delas é o mesmo
+da 161, byte a byte, comparado nas tags de lançamento, então a mesma correção deve valer
+ali, mas não rodei esta correção nelas), ESR 140 (onde a regra é inerte por construção),
+HiDPI e zoom. O addons-linter não foi rodado na 0.4.4.
+
+O que a 0.4.3 mudou desde a 0.4.2 (tudo continua nesta versão, tirando o número de
+versão): o manifest.json mudou a version para 0.4.3 e o strict_max_version de "159.*" para
+"161.*" (ver 6), depois de uma conferência do addon no Thunderbird 161.0 que achou o hold
+do splitter da 0.4.2 funcionando sem mudança ali (ver 2 e 6). O sidebarDecorator.js e o
+sidebar.css mudaram só em comentários: agora cobrem do Thunderbird 159 ao 161 e citam o
+pane-splitter.mjs, o módulo que trocou o pane-splitter.js na 160.
+
+Além disso, três mudanças no código-fonte da 0.4.3. Nenhuma permissão nova, nenhum acesso à
+rede, nenhuma API nova. (b) e (c) são regras de CSS sob :root[unf-ui], então só alcançam os
 documentos do próprio addon. (a) é JavaScript e é a única que alcança um documento que o
 addon não estiliza, onde grava o "content" de um elemento <meta> (e, como antes da 0.4.3,
 o prefersColorSchemeOverride da janela quando ela é de primeiro nível).
@@ -441,21 +596,22 @@ var(--treeitem-background-active) 10%, transparent), escrita com
 :where(.context-menu-target) para que a especificidade fique abaixo da regra :hover
 existente e da regra da barra escura em sidebar.css (nenhuma das duas mudou).
 
-Conferido no Thunderbird 161.0 em um perfil isolado, com 5 configurações (tema claro do
-Thunderbird, tema escuro do Thunderbird, Sistema com a área de trabalho clara, Sistema com
-ela escura, um tema claro de terceiros) x 3 opções (Claro, Escuro, Automático) em sete
-documentos (janela principal, about:3pane, about:message, composição, Central de contas,
-painel de Contatos, aba do Catálogo de endereços): matchMedia("(prefers-color-scheme:
-dark)") e os tokens light-dark() concordam nas 15 execuções, e a escolha do addon vale
-quando forçada. Também conferido com a escolha forçada: trocar o tema com essas janelas
-abertas, abrir janelas novas depois (inclusive um diálogo que o addon não estiliza) e
-desativar, desinstalar e reativar o addon, o que devolve cada meta e o override, remove os
-atributos unf-* e não deixa ouvinte nas janelas. Um caso não volta na hora, e a causa é o
-Thunderbird: a Central de contas escondida não reage a uma mudança do esquema de cor do
-sistema operacional, então, depois que a área de trabalho muda sob o tema Sistema, ela
-guarda o valor antigo do meta do tema até ser mostrada ou o tema se atualizar. Também
-conferidos: o botão Enviar numa nova janela de composição com e sem destinatário (claro e
-escuro) e o tom do menu de contexto das pastas com a barra lateral clara e a escura.
+Para a 0.4.3, conferido no Thunderbird 161.0 em um perfil isolado, com 5 configurações
+(tema claro do Thunderbird, tema escuro do Thunderbird, Sistema com a área de trabalho
+clara, Sistema com ela escura, um tema claro de terceiros) x 3 opções (Claro, Escuro,
+Automático) em sete documentos (janela principal, about:3pane, about:message, composição,
+Central de contas, painel de Contatos, aba do Catálogo de endereços):
+matchMedia("(prefers-color-scheme: dark)") e os tokens light-dark() concordam nas 15
+execuções, e a escolha do addon vale quando forçada. Também conferido com a escolha
+forçada: trocar o tema com essas janelas abertas, abrir janelas novas depois (inclusive um
+diálogo que o addon não estiliza) e desativar, desinstalar e reativar o addon, o que
+devolve cada meta e o override, remove os atributos unf-* e não deixa ouvinte nas janelas.
+Um caso não volta na hora, e a causa é o Thunderbird: a Central de contas escondida não
+reage a uma mudança do esquema de cor do sistema operacional, então, depois que a área de
+trabalho muda sob o tema Sistema, ela guarda o valor antigo do meta do tema até ser
+mostrada ou o tema se atualizar. Também conferidos: o botão Enviar numa nova janela de
+composição com e sem destinatário (claro e escuro) e o tom do menu de contexto das pastas
+com a barra lateral clara e a escura.
 
 
 1. POR QUE UMA EXPERIMENT API
@@ -518,9 +674,9 @@ privilegiado:
   • o esquema de host/atributos por instância e a notificação
     "theunfound-theme:instance-started" (INSTANCE_TOPIC, linha 18) existem para que o
     desligamento atrasado de uma versão antiga não apague o visual da versão nova (está
-    documentado no comentário do topo do arquivo, linhas 21-30).
+    documentado no comentário do topo do arquivo, linhas 20-30).
 
-addon/skin/*.css (2.287 linhas em 7 arquivos: about3pane.css 862, aboutMessage.css 339,
+addon/skin/*.css (2.311 linhas em 7 arquivos: about3pane.css 862, aboutMessage.css 363,
 sidebar.css 591, messenger.css 194, tokens.css 136, compose.css 141, messageContent.css 24)
 — CSS puro, carregado como folha de autor. As únicas URLs ali são ícones data:image/svg+xml
 embutidos e um @import url("tokens.css") relativo no topo de about3pane.css,
@@ -541,25 +697,27 @@ MailServices.mailSession.AddFolderListener (linha 1240, removido na linha 1287).
 Com o trilho recolhido, ele também segura o #folderPaneSplitter do Thunderbird
 (holdFolderSplitter, linha 863). No modo trilho esse splitter mede o trilho de 60px, e o
 Thunderbird 159 o tornou operável pelo teclado (bug 2065288), e ele continua assim até a
-161: com o trilho recolhido, Tab e uma seta gravariam 60px como largura do painel de pastas
-na própria entrada de xulstore do Thunderbird, e o painel voltaria estreito. Enquanto
-segura, o decorador põe o atributo "disabled" no splitter (o valor é o id da instância) e
-define nesse único elemento um acessor isDisabled próprio (linha 892), por cima do de
-PaneSplitter.prototype, que não é tocado: o getter responde que sim, e o setter só anota o
-que o restoreState() do Thunderbird pede. O releaseFolderSplitter (linha 912) apaga a
-propriedade própria e devolve o estado de "disabled" que o Thunderbird pediu. Ele roda
-quando o trilho expande (linha 527) e no detach() (linha 460; a chamada está na linha 497),
-que o uninstall() (linha 1277) roda para cada aba decorada; então desativar o addon desfaz
-as duas coisas. O attach() limpa o que uma instância que não conseguiu se desfazer deixou
-no splitter (linhas 297-316). O decorador já sobrepunha folderTree.focus do mesmo jeito na
-0.4.1, para o F6 chegar ao trilho (linha 446). A segunda correção: o restoreSplitterLock
-(linha 709) não grava mais uma largura inline no #folderPane quando o Thunderbird não tem
-trava de tamanho a refazer, o que deixava o painel expandido surdo ao splitter até a aba
-recarregar. Nenhuma das duas mudou na 0.4.3: no Thunderbird 161, em que o pane-splitter é o
-módulo pane-splitter.mjs e guarda e devolve o próprio tabindex ao ser desativado, o hold
-foi conferido com teclado e mouse de verdade. Recolhido, o splitter fica com tabindex -1 e
-aria-disabled e o Tab pula ele; as setas e o arrasto não fazem nada. Expandido, o tabindex
-"0" volta, o aria-disabled some, e as setas e o arrasto gravam a largura do painel.
+161: com o trilho recolhido, Tab e uma seta gravariam 60px como largura do painel de
+pastas na própria entrada de xulstore do Thunderbird, e o painel voltaria estreito.
+Enquanto segura, o decorador põe o atributo "disabled" no splitter (o valor é o id da
+instância) e define nesse único elemento um acessor isDisabled próprio (linha 892), por
+cima do de PaneSplitter.prototype, que não é tocado: o getter responde que sim, e o setter
+só anota o que o restoreState() do Thunderbird pede. O releaseFolderSplitter (linha 912)
+apaga a propriedade própria e devolve o estado de "disabled" que o Thunderbird pediu. Ele
+roda quando o trilho expande (linha 527) e no detach() (linha 460; a chamada está na linha
+497), que o uninstall() (linha 1277) roda para cada aba decorada; então desativar o addon
+desfaz as duas coisas. O attach() limpa o que uma instância que não conseguiu se desfazer
+deixou no splitter (linhas 297-315). O decorador já sobrepunha folderTree.focus do mesmo
+jeito na 0.4.1, para o F6 chegar ao trilho (linha 446). A segunda correção: o
+restoreSplitterLock (linha 709) não grava mais uma largura inline no #folderPane quando o
+Thunderbird não tem trava de tamanho a refazer, o que deixava o painel expandido surdo ao
+splitter até a aba recarregar. Nenhuma das duas mudou na 0.4.3 nem na 0.4.4. No
+Thunderbird 161, em que o pane-splitter é o módulo pane-splitter.mjs e guarda e devolve o
+próprio tabindex ao ser desativado, o hold foi conferido com teclado e mouse de verdade na
+0.4.3; a 0.4.4 não muda nenhum JavaScript, então esse código é o mesmo. Recolhido, o
+splitter fica com tabindex -1 e aria-disabled e o Tab pula ele; as setas e o arrasto não
+fazem nada. Expandido, o tabindex "0" volta, o aria-disabled some, e as setas e o arrasto
+gravam a largura do painel.
 
 addon/content/messageDecorator.js (221 linhas) — reorganiza o cabeçalho do about:message
 e, para o selo de remetente suspeito, lê o cabeçalho Authentication-Results da própria
@@ -631,30 +789,34 @@ versão máxima estrita de addon que usa Experiment API, e porque o addon lê o 
 Thunderbird, que pode mudar entre versões maiores. Publicarei versão atualizada a cada
 lançamento novo do Thunderbird.
 
-A 0.4.3 o sobe de "159.*" depois de conferir o addon no Thunderbird 161.0 (Linux, o pacote
-Fedora 161.0-1.fc44, BuildID 20261126092129): ele instala e liga com a verificação estrita
-de compatibilidade, o experimento sobe, todos os documentos são decorados, as sete folhas
-que o addon injeta (addon/skin/*.css) carregam inteiras e nada é lançado no console. A
-carga foi medida num documento de chrome da 161, com cada folha aberta pelo endereço
-resource:// real e também analisada à parte: nenhuma das 293 regras e nenhuma das 920
-declarações contadas no texto-fonte é descartada pelo analisador de CSS (a
--moz-context-properties, só de chrome, em três regras, fica no texto da regra mas o
-getPropertyValue() não a mostra, e por isso essa conferência lê o texto da regra). O
-options.css, que só a página de opções carrega, não entrou nessa medição. O Thunderbird 160
-não foi aberto, mas as fontes dele foram comparadas com as da 159 e da 161. Cerca de 110
-nomes de classe, id, atributo e propriedade customizada de que o addon depende continuam na
-161; aboutMessage.xhtml e aboutMessage.js são byte a byte os da 159, e o thread-card.mjs só
+A 0.4.3 o subiu de "159.*" depois de conferir o addon no Thunderbird 161.0 (Linux, o
+pacote Fedora 161.0-1.fc44, BuildID 20261126092129), e a 0.4.4 o mantém em "161.*" (a
+161.0 usada na correção da lista de anexos é essa mesma). Essa conferência achou que ele
+instala e liga com a verificação estrita de compatibilidade, o experimento sobe, todos os
+documentos são decorados, as sete folhas que o addon injeta (addon/skin/*.css) carregam
+inteiras e nada é lançado no console. A carga foi medida num documento de chrome da 161,
+com cada folha aberta pelo endereço resource:// real e também analisada à parte: nenhuma
+das 293 regras e nenhuma das 920 declarações contadas no texto-fonte da 0.4.3 foi
+descartada pelo analisador de CSS. Repeti essa medição para a 0.4.4 no .xpi instalado: 294
+regras e 924 declarações, nenhuma descartada, dos dois jeitos (a -moz-context-properties,
+só de chrome, em três regras, fica no texto da regra mas o getPropertyValue() não a
+mostra, e por isso essa conferência lê o texto da regra). O options.css, que só a página
+de opções carrega, não entrou nessa medição. O Thunderbird 160 não foi aberto, mas as
+fontes dele foram comparadas com as da 159 e da 161. Cerca de 110 nomes de classe, id,
+atributo e propriedade customizada de que o addon depende continuam na 161;
+aboutMessage.xhtml e aboutMessage.js são byte a byte os da 159, e o thread-card.mjs só
 difere por um comentário de eslint. Dos módulos do framework de WebExtension e de
 Experiments, ExtensionSupport, Schemas, ExtensionUtils, ExtensionPermissions,
 ExtensionPageChild e ExtensionStorage são byte a byte os da 159, o ExtensionCommon.sys.mjs
 difere por um cast de JSDoc, e o Extension.sys.mjs (tratamento de manifesto builtin_widget
 e arm64) e o ExtensionParent (um windowId de runtime) mudaram de um jeito que não toca em
 experiment_apis. A única mudança da 160 que chega ao código do addon é o pane-splitter.js
-virar o módulo pane-splitter.mjs, e na 161 o #updateAccessibility dele guardar e devolver o
-atributo tabindex; o hold do splitter funciona sem mudança, como descrito em 2. As capturas
-batem com as de referência (tiradas na 158 e na 159) região por região, tirando os horários
-dos dados de exemplo, o texto do corpo da mensagem no escuro registrado para a 159 e o que
-as correções listadas em "O que a 0.4.3 muda" tratam.
+virar o módulo pane-splitter.mjs, e na 161 o #updateAccessibility dele guardar e devolver
+o atributo tabindex; o hold do splitter funciona sem mudança, como descrito em 2. As
+capturas batem com as de referência (tiradas na 158 e na 159) região por região, tirando
+os horários dos dados de exemplo, o texto do corpo da mensagem no escuro registrado para a
+159 e o que as correções da 0.4.3 listadas no topo tratam. Fiz essa comparação para a
+0.4.3 e não a repeti para a 0.4.4, que muda só a altura da lista de anexos expandida.
 
 A 0.4.2 o havia subido de "158.*" depois de conferir o addon no Thunderbird 159.0: ele
 instala e fica ativo, nenhum dos seletores de que depende perdeu o alvo, os módulos do
@@ -678,13 +840,17 @@ A 0.4.1 reescreveu esse mesmo CSS sem aninhamento: os 208 sítios de aninhamento
 folhas foram achatados trocando cada "&" pelo seletor do pai, expandindo as listas de pais.
 Nenhum :is() foi introduzido, e nenhum seletor efetivo e nenhuma declaração mudaram, então
 o addon tem exatamente a aparência que a 0.4.0 tinha. A 0.4.2 manteve esse CSS: nas folhas,
-só mexeu em comentários. A 0.4.3, que é a versão à sua frente, acrescenta três regras de
-CSS e o JavaScript que grava a escolha Claro/Escuro no <meta> de esquema de cor do tema
-(ver "O que a 0.4.3 muda" no topo); não muda nenhuma declaração existente e não traz de
-volta nenhum seletor aninhado. Como não sobrou um único seletor aninhado, aqueles 56 avisos
+só mexeu em comentários. A 0.4.3 acrescentou três regras de CSS e o JavaScript que grava a
+escolha Claro/Escuro no <meta> de esquema de cor do tema (ver "O que a 0.4.3 mudou" no
+topo), e não mudou nenhuma declaração existente. A 0.4.4, que é a versão à sua frente, não
+muda JavaScript: acrescenta uma regra de CSS e três propriedades customizadas (ver "O que a
+0.4.4 muda" no topo), e as únicas declarações existentes que ela toca são a margin e a
+border do #attachmentBar no aboutMessage.css, que agora leem essas propriedades e computam
+os mesmos valores de antes. Nenhuma das duas traz de volta um seletor aninhado (não sobrou
+nenhum "&" em folha nenhuma). Como não sobrou um único seletor aninhado, aqueles 56 avisos
 não têm mais o que casar, e por isso o único achado que eu espero deste upload é o notice
-de strict_max_version. Mas ainda não subi a 0.4.1, a 0.4.2 nem a 0.4.3, então isso é o que
-a mudança implica, não algo que eu tenha medido.
+de strict_max_version. Mas ainda não subi a 0.4.1, a 0.4.2, a 0.4.3 nem a 0.4.4, então
+isso é o que a mudança implica, não algo que eu tenha medido.
 
 Duas conferências, feitas na reescrita da 0.4.1, sustentam a afirmação de que a reescrita
 não mudou nada. Nas oito folhas, a sequência ordenada de (at-rule, seletor, declarações)
@@ -696,7 +862,7 @@ as janelas de email carregam, que são todas menos o options.css.
 
 Sobre validação, para você saber que também não me pegou de surpresa: o addons-linter
 público (a edição JS, v10), que o meu CI roda, dá saída diferente no pacote que você tem em
-mãos; medi na 0.4.2 (10.15.0) e não o rodei de novo na 0.4.3, cujo manifest difere do da
+mãos; medi na 0.4.2 (10.15.0) e não o rodei de novo na 0.4.4, cujo manifest difere do da
 0.4.2 só na version e no strict_max_version e cujas mudanças de código são as listadas no
 topo. Ele é ferramenta do Firefox e não conhece as Experiment APIs do Thunderbird; neste
 .xpi ele devolve MANIFEST_FIELD_PRIVILEGED em /experiment_apis ("privileged manifest fields
@@ -728,13 +894,13 @@ sergio@theunfound.com.br.
 ## Antes de colar, confira
 
 1. **A URL do repositório e a tag.** As notas citam
-   `https://github.com/SergioVago/theunfound-theme` e a tag `v0.4.3`: publique o
+   `https://github.com/SergioVago/theunfound-theme` e a tag `v0.4.4`: publique o
    repositório e crie a tag **antes** de enviar, senão o revisor
    bate em 404 e a submissão volta.
 2. **O `.xpi` enviado corresponde ao commit.** `scripts/build.sh` gera
    `dist/theunfound-theme.xpi` com `zip -X -9`, o que ajuda; rode o build a partir de uma
    árvore limpa (`git status` vazio).
-3. **As contagens e os números de linha.** Foram re-derivados da 0.4.3 neste worktree. Se
+3. **As contagens e os números de linha.** Foram re-derivados da 0.4.4 neste worktree. Se
    qualquer arquivo de `addon/` mudar antes da submissão, rode `wc -l` e `grep -n` outra
    vez — não ajuste de cabeça.
 4. **O host do `resource://` e os atributos de raiz batem com o código.** As notas dizem
@@ -745,19 +911,20 @@ sergio@theunfound.com.br.
    (`tools/seed-profile.js` / `seed-senders.js` / `seed-accounts.js`): são os 15 arquivos
    de `screenshots/`, sem nenhum endereço real. Foram tirados da 0.4.0 e valem para a
    0.4.2 porque nem a 0.4.1 (a reescrita do CSS) nem a 0.4.2 (o teto 159 e as correções
-   do splitter; nas folhas, só comentários) mudaram aparência nenhuma. A 0.4.3 muda CSS
-   (ver "O que a 0.4.3 muda"): confira se alguma das correções altera uma das capturas
+   do splitter; nas folhas, só comentários) mudaram aparência nenhuma. A 0.4.3 e a 0.4.4
+   mudam CSS (ver "O que a 0.4.3 mudou" e "O que a 0.4.4 muda"; a 0.4.4 só muda a altura
+   da lista de anexos expandida): confira se alguma das correções altera uma das capturas
    escolhidas para a listagem e, se alterar, regere antes de enviar. Se você mexer no
    visual, regere de qualquer jeito.
    Antes de enviar, confira que as imagens escolhidas para a listagem saíram desse lote
    (nenhuma de `screenshots/tmp/`, que é rascunho) e que nenhuma mostra endereço, nome de
    conta ou assunto de mensagem de verdade.
 6. **O resultado do validador da ATN.** A seção 6 diz o que se espera do upload ("só o
-   notice de strict_max_version") e avisa que isso não foi medido. Se o upload da 0.4.3
+   notice de strict_max_version") e avisa que isso não foi medido. Se o upload da 0.4.4
    devolver o relatório do validador antes de você colar estas notas, troque a
    expectativa pelo resultado real nas duas línguas, como foi feito com a 0.4.0.
-7. **O addons-linter e o aninhamento na 0.4.3.** A seção 6 diz que o addons-linter foi
-   medido na 0.4.2 e que a 0.4.3 não traz de volta nenhum seletor aninhado. Rode
-   `npx addons-linter@10 dist/theunfound-theme.xpi` no pacote da 0.4.3 e confira que a
-   lista é a mesma da seção 6; confira também que nenhuma folha da 0.4.3 voltou a
+7. **O addons-linter e o aninhamento na 0.4.4.** A seção 6 diz que o addons-linter foi
+   medido na 0.4.2 e que a 0.4.4 não traz de volta nenhum seletor aninhado. Rode
+   `npx addons-linter@10 dist/theunfound-theme.xpi` no pacote da 0.4.4 e confira que a
+   lista é a mesma da seção 6; confira também que nenhuma folha da 0.4.4 voltou a
    aninhar seletor. Se qualquer um dos dois divergir, corrija o texto nas duas línguas.

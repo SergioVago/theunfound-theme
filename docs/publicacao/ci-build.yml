@@ -59,14 +59,19 @@ jobs:
       # seletor efetivo ou de declaracao. Como nao sobrou seletor aninhado
       # nenhum, aqueles 56 avisos nao tem mais como aparecer, e o esperado e
       # sobrar so o notice de strict_max_version. A 0.4.2 manteve esse CSS (nas
-      # folhas, so comentarios mudaram). A 0.4.3 acrescenta tres regras de CSS
+      # folhas, so comentarios mudaram). A 0.4.3 acrescentou tres regras de CSS
       # (duas no compose.css, uma no about3pane.css; nenhuma declaracao
-      # existente muda) e o JS do implementation.js que grava no <meta
+      # existente mudou) e o JS do implementation.js que grava no <meta
       # color-scheme> do tema a escolha Claro/Escuro (correcoes para o
-      # Thunderbird 161): antes de contar com so o notice, confira que nenhum
-      # seletor aninhado voltou. O paragrafo acima e historico: ninguem subiu a
-      # 0.4.1, a 0.4.2 nem a 0.4.3 ainda, entao isso e o que a mudanca implica,
-      # nao medicao.
+      # Thunderbird 161). A 0.4.4 nao muda JS: acrescenta uma regra de CSS no
+      # aboutMessage.css (#attachmentView.list-expanded) e tres propriedades
+      # customizadas na regra existente do #attachmentView; as unicas
+      # declaracoes existentes que mudam sao a margin e a border do
+      # #attachmentBar, que passam a ler essas propriedades e computam o mesmo
+      # valor. Antes de contar com so o notice, confira que nenhum seletor
+      # aninhado voltou. O paragrafo acima e historico: ninguem subiu a 0.4.1,
+      # a 0.4.2, a 0.4.3 nem a 0.4.4 ainda, entao isso e o que a mudanca
+      # implica, nao medicao.
       - name: addons-linter (informativo, nao bloqueia)
         continue-on-error: true
         run: npx --yes addons-linter@10 dist/theunfound-theme.xpi || true

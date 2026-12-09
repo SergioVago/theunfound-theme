@@ -20,6 +20,46 @@ addon.
 Mais capturas em [`screenshots/`](screenshots/): trilho de contas, barra
 clara e a página de opções.
 
+## Novidades da 0.4.4
+
+- **Lista de anexos:** ao abrir a lista de anexos de uma mensagem, a última
+  linha de anexos aparecia cortada, só com a parte de cima à mostra (10 px de
+  25). O Thunderbird calcula a altura dessa área somando a altura da lista e a
+  da barra de anexos, e essa soma não inclui margem nem borda; o cartão que o
+  tema desenha na barra (margens e borda) deixava a área 18 px menor que o
+  necessário. Vinha desde a 0.4.0, em todo Thunderbird suportado a partir do
+  142, e não é novidade da 161. Agora a área abre na altura inteira da lista,
+  ainda limitada ao teto de 25% que o Thunderbird já aplica, com barra de
+  rolagem além disso. As margens de cima e de baixo e a espessura da borda da
+  barra viraram três variáveis CSS, lidas pela barra (que renderiza igual) e
+  pela regra nova; com as variáveis e a regra nova, o CSS do addon passa de 293
+  regras e 920 declarações para 294 e 924.
+- **O que foi conferido na 161.0 (Linux, Fedora):** o `.xpi` da 0.4.4 instala e
+  liga com a verificação estrita de compatibilidade, o experimento sobe, a
+  janela principal, o `about:3pane`, o `about:message`, a janela de mensagem e a
+  redação são decorados e o console não mostra nada do addon, também depois de
+  reiniciar e de desativar e reativar. Com 4 anexos, em janelas de 600, 900 e
+  1400 px de altura, a área abre inteira (de 65 para 83 px em 1440x900) e a
+  última linha aparece completa; o mesmo no tema escuro com 4 anexos, em
+  1440x900. Em 1440x360 o teto de 25% (73,25 px) é que manda: a área enche até
+  ele e a lista rola a última linha para a vista. Com 1 anexo, em 900 px, a área
+  também vai de 65 para 83 px. Com 30 anexos, em 900 e em 600 px, a área segue
+  no teto de 25% do Thunderbird (208,25 px e 133,25 px) e a lista rola até o
+  último anexo, como antes. Com a lista recolhida (51 px) e com o addon
+  desativado nada muda, e o arrasto do divisor se comporta como no Thunderbird
+  sem o addon. Também conferida a lista aberta e fechada pela seta, por clique
+  na barra, por Enter e Espaço, em aberturas e fechamentos repetidos, ao trocar
+  de mensagem e com a preferência `mailnews.attachments.display.start_expanded`.
+  As sete folhas carregam inteiras na 161, com o `.xpi` instalado: nenhuma das
+  294 regras e nenhuma das 924 declarações é descartada.
+- **158 a 160 e ESR 140:** a correção não foi conferida na 158, na 159 nem na
+  160, mas o código de altura do Thunderbird é idêntico ao da 161 nelas
+  (comparado nas tags de lançamento), então a mesma correção deve valer nelas.
+  No ESR 140 a regra nova não faz nada por construção: lá a altura vem de um
+  atributo, sem a classe `.list-expanded` nem a `--preferred-height`. O ESR 140,
+  telas HiDPI e zoom não foram exercitados. O `strict_max_version` continua em
+  `161.*`.
+
 ## Novidades da 0.4.3
 
 - **Thunderbird 161:** o addon passa a aceitar o Thunderbird 161
@@ -433,9 +473,10 @@ LICENSE                         Mozilla Public License 2.0
 
 - Testado no Thunderbird 158 (Linux, Fedora), no 159 (Linux, build oficial da
   Mozilla) e no 161 (Linux, Fedora, pacote 161.0-1.fc44). A 160 não foi aberta:
-  só as fontes dela foram comparadas com as da 159 e da 161. Os seletores
-  dependem da estrutura interna do Thunderbird e podem precisar de ajustes em
-  versões futuras. O `strict_min_version` é 140 (ESR), mas versões antigas não
+  só as fontes dela foram comparadas com as da 159 e da 161. A correção da
+  lista de anexos da 0.4.4 foi conferida só na 161. Os seletores dependem da
+  estrutura interna do Thunderbird e podem precisar de ajustes em versões
+  futuras. O `strict_min_version` é 140 (ESR), mas versões antigas não
   foram testadas. Como o addon usa uma *Experiment API*, o Thunderbird exige um
   `strict_max_version`: ele está em `161.*`. Ao atualizar o Thunderbird para uma
   versão maior, suba esse número em `addon/manifest.json` e gere o `.xpi` de
